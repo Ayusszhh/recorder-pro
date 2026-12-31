@@ -8,7 +8,7 @@
         "depends": ["ffmpeg"]
       },
       "rpm": {
-        "depends": ["ffmpeg"]
+        "depends": ["/usr/bin/ffmpeg"]
       }
     }
   }

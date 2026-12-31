@@ -2,7 +2,7 @@
 
 **Version 1.1.2**
 
-Field recorder and waveform editor for **Windows**, **Linux** and **Android**, built with Rust + Tauri 2.
+Field recorder and waveform editor for **Windows**, **Linux** and **Android**.
 
 > **Linux users:** see [LINUX_INSTALL.md](LINUX_INSTALL.md) for installation and troubleshooting.
 
@@ -60,7 +60,7 @@ signed with the Android debug keystore for sideloading.
 
 ## Downloads (v1.1.2)
 
-Windows and Android files are in `dist/` and attached to the
+All files are in `dist/` and attached to the
 [v1.1.2 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.2).
 
 | Platform | File | Size | SHA-256 |
@@ -68,14 +68,15 @@ Windows and Android files are in `dist/` and attached to the
 | Windows installer (NSIS, x64) | `RecorderPro-1.1.2-x64-setup.exe` | 45.06 MiB | `B03889659CFC3AAC57D8630577C5376C2337F4B3EBAEFACC2B6C5FFB9C6F3691` |
 | Android APK, arm64 | `RecorderPro-1.1.2-arm64.apk` | 25.45 MiB | `ACFCBCFC0C03597BB1709A49EE931758E444BAE3E94C67997AB6F1020158A3D5` |
 | Android APK, x86_64 | `RecorderPro-1.1.2-x86_64.apk` | 26.45 MiB | `B5E5A37ED684AA80FC8FCD0A0FC79082AD6EB70F0D168B1CD73FCA4A470ADC47` |
+| Linux AppImage, x86_64 | `RecorderPro-1.1.2-x86_64.AppImage` | 97.81 MiB | `9FA6B76B7D520A4479D4963FCAE8B89DE5223BF1301A7292A294BBB3B8549313` |
+| Linux RPM, x86_64 | `RecorderPro-1.1.2-x86_64.rpm` | 2.46 MiB | `1A5DD37D8F11FA080AA2E891C6028D542CFB8BFB574AE0765B4F561167408F19` |
+| Linux DEB, amd64 | `RecorderPro-1.1.2-amd64.deb` | 2.46 MiB | `D522F46ABFB981CAD95169E3A004B25DAFF83999BF0587E351E953010D67D407` |
 
 Windows: run the installer. Android: package `studio.recpro.desktop`, versionName `1.1.2`,
 versionCode `1001002`; arm64 for phones/tablets, x86_64 for emulators.
 
-Linux 1.1.2 packages (AppImage, RPM, DEB) are built from this source with `scripts/build-linux.sh`
-on x86_64 Linux. The Linux 1.1.0 packages remain attached to the
-[v1.1.0 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.0) and use the previous
-icon.
+Linux packages are x86_64 and use the system `ffmpeg` (the RPM requires `/usr/bin/ffmpeg`); see
+[LINUX_INSTALL.md](LINUX_INSTALL.md).
 
 The Windows build input `src-tauri/resources/bin/ffmpeg.exe` (193 MB) is stored compressed as
 `src-tauri/resources/bin/ffmpeg.exe.zip` (69.12 MiB) because of GitHub's file size limit; expand it
@@ -149,8 +150,9 @@ LINUX_INSTALL.md       Linux installation guide
   double-tap reset, Storage settings opens, no crash/ANR); both APKs checked statically
   (adaptive/legacy/round Wave Tile icons, `MANAGE_EXTERNAL_STORAGE` declared). Earlier rounds on the
   same UI code: touch double-tap reset suite 50/50 (debug) and release smoke 14/14.
-- Linux 1.1.2 packages: build from this source with `scripts/build-linux.sh`; audio
-  capture/playback was not exercised on Linux hardware.
+- Linux 1.1.2 packages (AppImage, RPM, DEB) built with `scripts/build-linux.sh` on x86_64 Linux;
+  package metadata is 1.1.2 x86_64 (RPM depends on `/usr/bin/ffmpeg`). Audio capture/playback was
+  not exercised on Linux hardware.
 
 ## Known limitations
 

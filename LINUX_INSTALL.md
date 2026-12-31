@@ -1,33 +1,16 @@
 # Recorder Pro - Linux installation guide
 
-Recorder Pro 1.1.2 for **x86_64 Linux** is built from source with `scripts/build-linux.sh`, which
-produces an AppImage, a Debian/Ubuntu `.deb` and a Fedora/openSUSE `.rpm` in `dist/`.
-(The 1.1.0 Linux packages remain attached to the v1.1.0 GitHub release and use the previous icon.)
+Recorder Pro 1.1.2 is available for **x86_64 Linux** as an AppImage, a Debian/Ubuntu `.deb` and a
+Fedora/openSUSE `.rpm`, all in `dist/` and attached to the GitHub release.
 
 All paths below are relative to the repository root (the folder containing `README.md`, `scripts/`
 and `dist/`).
 
-## 1. Build the packages
-
-Run once on x86_64 Linux with Rust stable, Node.js 20+, a C compiler, `pkg-config`, `ffmpeg` and the
-Tauri libraries:
-
-```sh
-sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev   # Debian/Ubuntu
-npm install
-./scripts/build-linux.sh
-```
-
-This writes `dist/RecorderPro-1.1.2-x86_64.AppImage`, `dist/RecorderPro-1.1.2-x86_64.rpm` and
-`dist/RecorderPro-1.1.2-amd64.deb`. `src-tauri/tauri.linux.conf.json` is merged automatically and no
-Windows `ffmpeg.exe` is bundled. If GitHub release downloads are blocked during AppImage bundling,
-extract a type-2 AppImage runtime and set `LDAI_RUNTIME_FILE=/path/to/runtime-x86_64`.
-
-## 2. Install FFmpeg
+## 1. Install FFmpeg
 
 Linux builds use the system `ffmpeg` for encoding, decoding, waveform generation and metadata.
-The `.deb` and `.rpm` packages pull it in automatically; for the AppImage or the per-user installer,
-install it first:
+The `.deb` and `.rpm` packages pull it in automatically (the RPM requires `/usr/bin/ffmpeg`); for the
+AppImage or the per-user installer, install it first:
 
 | Distribution | Command |
 | --- | --- |
@@ -36,7 +19,7 @@ install it first:
 | openSUSE | `sudo zypper install ffmpeg` |
 | Arch / Manjaro | `sudo pacman -S ffmpeg` |
 
-## 3. Install
+## 2. Install
 
 ### Option A - Per-user installer (any distro, no root)
 
@@ -79,6 +62,22 @@ sudo dnf install ./dist/RecorderPro-1.1.2-x86_64.rpm      # or: sudo zypper inst
 Launch **Recorder Pro** from the application menu (or run `recpro` / `~/.local/bin/recorder-pro`).
 Uninstall with `sudo apt remove recorder-pro` or `sudo dnf remove recorder-pro`.
 
+## 3. Build from source (optional)
+
+Requirements: x86_64 Linux, Rust stable, Node.js 20+, a C compiler, `pkg-config`, `ffmpeg` and the
+Tauri libraries:
+
+```sh
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev   # Debian/Ubuntu
+npm install
+./scripts/build-linux.sh
+```
+
+This writes `dist/RecorderPro-1.1.2-x86_64.AppImage`, `dist/RecorderPro-1.1.2-x86_64.rpm` and
+`dist/RecorderPro-1.1.2-amd64.deb`. `src-tauri/tauri.linux.conf.json` is merged automatically and no
+Windows `ffmpeg.exe` is bundled. If GitHub release downloads are blocked during AppImage bundling,
+extract a type-2 AppImage runtime and set `LDAI_RUNTIME_FILE=/path/to/runtime-x86_64`.
+
 ## Troubleshooting
 
 - **`ffmpeg` not found / conversions fail:** install `ffmpeg` on `PATH` or set
@@ -90,10 +89,12 @@ Uninstall with `sudo apt remove recorder-pro` or `sudo dnf remove recorder-pro`.
   combo jack; Rescan refreshes the device list.
 - **Other architectures:** the prebuilt packages are x86_64; build from source on the target machine.
 
-## Checksums
+## SHA-256 checksums
 
-After building, record the checksums of the three files:
-
-```sh
-sha256sum dist/RecorderPro-1.1.2-x86_64.AppImage dist/RecorderPro-1.1.2-x86_64.rpm dist/RecorderPro-1.1.2-amd64.deb
+```text
+9FA6B76B7D520A4479D4963FCAE8B89DE5223BF1301A7292A294BBB3B8549313  dist/RecorderPro-1.1.2-x86_64.AppImage
+1A5DD37D8F11FA080AA2E891C6028D542CFB8BFB574AE0765B4F561167408F19  dist/RecorderPro-1.1.2-x86_64.rpm
+D522F46ABFB981CAD95169E3A004B25DAFF83999BF0587E351E953010D67D407  dist/RecorderPro-1.1.2-amd64.deb
 ```
+
+Verify with `sha256sum -c` after saving the lines above to a file in the repository root.
