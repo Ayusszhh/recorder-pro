@@ -162,3 +162,14 @@ LINUX_INSTALL.md       Linux installation guide
 - AGC, noise suppressor and echo canceler are approximations; desktop volume is software gain, not
   the system mixer.
 - Linux builds are x86_64 only and need system FFmpeg with ALSA.
+
+## License
+
+Recorder Pro is free software licensed under the **GNU General Public License v3.0**
+(`GPL-3.0-only`). See [`LICENSE`](LICENSE).
+
+You may use, study, share and modify it. If you distribute modified versions, you must keep them
+under the same license and make the source available. There is no warranty.
+
+Third-party components keep their own licenses: FFmpeg (bundled on Windows/Android, system package
+on Linux) is a separate GPL program; Tauri and its crates/dependencies are MIT/Apache-2.0.

@@ -3,6 +3,7 @@ name = "recpro"
 version = "1.1.2"
 description = "Recorder Pro - field recorder and waveform editor"
 authors = ["Recorder Pro"]
+license = "GPL-3.0-only"
 edition = "2021"
 rust-version = "1.77"
 
