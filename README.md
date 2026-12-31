@@ -6,6 +6,24 @@ Field recorder and waveform editor for **Windows**, **Linux** and **Android**.
 
 > **Linux users:** see [LINUX_INSTALL.md](LINUX_INSTALL.md) for installation and troubleshooting.
 
+## Screenshots
+
+Desktop (2880×1800) and Android (1600×2560) in the dark **Console** theme and the light **Studio**
+theme — a selected waveform region and playback part-way through a take.
+
+| | Selected region | Playing |
+| --- | --- | --- |
+| **Desktop · Console (dark)** | ![Desktop console — selected region](screenshots/desktop-console-selection.png) | ![Desktop console — playing](screenshots/desktop-console-playing.png) |
+| **Desktop · Studio (light)** | ![Desktop studio — selected region](screenshots/desktop-studio-selection.png) | ![Desktop studio — playing](screenshots/desktop-studio-playing.png) |
+| **Android · Console (dark)** | ![Android console — selected region](screenshots/android-console-selection.png) | ![Android console — playing](screenshots/android-console-playing.png) |
+| **Android · Studio (light)** | ![Android studio — selected region](screenshots/android-studio-selection.png) | ![Android studio — playing](screenshots/android-studio-playing.png) |
+
+<p>
+<img src="screenshots/desktop-theme-settings.png" width="49%" alt="Desktop settings — themes">
+<img src="screenshots/android-options.png" width="24%" alt="Android options sheet">
+<img src="screenshots/android-library.png" width="24%" alt="Android library sheet">
+</p>
+
 ## Features
 
 - **Recording:** 7 formats (WAV, MP3, OGG Vorbis, WMA, FLAC, OPUS, M4A/AAC), 9 sample rates
