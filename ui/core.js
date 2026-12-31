@@ -74,6 +74,7 @@
     mic_in_use: 'In use now', mic_pick: 'Choose an input', mic_loading: 'Scanning microphones...', mic_empty: 'No selectable microphones were found. The system default will be used.',
     mic_scan_fail: 'Could not scan microphones: %s', mic_changed: 'Microphone: %s', mic_default_short: 'System default input',
     mic_live_note: 'Recording in progress - the new choice applies to the next take.',
+    mic_linux_note: 'Linux: a headset mic in a combo/headphone jack shares the same capture device and switches automatically. Keep System default selected (Rescan refreshes the list).',
     mic_tips_btn: 'Microphone tips', mic_tips_title: 'Clearer microphone audio',
     mic_tips_lead: 'Windows audio enhancements can process the microphone signal before Recorder Pro receives it. For the cleanest, most natural recordings, turn them off for the microphone you use.',
     mic_tips_step1: 'Open Windows Settings (press Win + I).',
@@ -135,6 +136,7 @@
   RF.CUSTOM_EN = CUSTOM_EN;
   RF.isAndroid = /Android/i.test(navigator.userAgent || '');
   RF.isWindows = !RF.isAndroid && /Windows/i.test(navigator.userAgent || '');
+  RF.isLinux = !RF.isAndroid && !RF.isWindows;
 
   RF.CODECS = [
     { id: 1, label: 'WAV', ext: 'wav' },

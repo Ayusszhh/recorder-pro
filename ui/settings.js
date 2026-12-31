@@ -172,7 +172,7 @@
           <div class="al-row"><span>${esc(t('about_version'))}</span><span><code>${esc(ver)}</code></span></div>
           <div class="al-row"><span>${esc(t('about_engine'))}</span><span>${esc(t('about_engine_val'))}</span></div>
           <div class="al-row"><span>${esc(t('about_license'))}</span><span>${esc(t('about_license_val'))}</span></div>
-          <div class="al-row"><span>${esc(t('about_platform'))}</span><span>${esc(RF.isAndroid ? 'Android · Rust · Tauri 2 · WebView' : t('about_platform_val'))}</span></div>
+          <div class="al-row"><span>${esc(t('about_platform'))}</span><span>${esc(RF.isAndroid ? 'Android · Rust · Tauri 2 · WebView' : (RF.isLinux ? 'Linux desktop · Tauri 2 + WebKitGTK' : t('about_platform_val')))}</span></div>
           <div class="al-row"><span>FFmpeg</span><span><code>${boot.ffmpeg_ok ? (t('ffmpeg_ok') || 'bundled · OK') : (t('ffmpeg_missing') || 'not found')}</code></span></div>
           <div class="al-row"><span>${esc(t('set_folders'))} · data</span><span><code>${esc(boot.app_data || '')}</code></span></div>
         </div></div></div>
