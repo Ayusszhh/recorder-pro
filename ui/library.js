@@ -41,7 +41,7 @@
 
   lib.renderStorageMenu = () => {
     const menu = $('#storageMenu');
-    const items = S.folders.map((f) => {
+    const items = S.folders.filter((f) => f.kind !== 'main').map((f) => {
       const active = S.currentFolder && f.id === S.currentFolder.id;
       return `<button class="storage-option ${active ? 'active' : ''}" data-folder-id="${esc(f.id)}" role="option" aria-selected="${active}">
         <span class="st-ico">${icon(lib.folderIcon(f.kind), 'sm')}</span>
@@ -54,8 +54,9 @@
     }).join('');
     const mainHtml = RF.isAndroid ? (() => {
       const cur = lib.mainStorage();
+      const mainActive = S.currentFolder && S.currentFolder.kind === 'main';
       return `<div class="storage-sep"></div>
-      <button class="storage-option main-storage-option${cur.uri ? ' has-folder' : ''}" data-main-storage role="button">
+      <button class="storage-option main-storage-option${cur.uri ? ' has-folder' : ''}${mainActive ? ' active' : ''}" data-main-storage role="button" aria-selected="${mainActive ? 'true' : 'false'}">
         <span class="st-ico">${icon('folder', 'sm')}</span>
         <span class="st-copy">
           <span class="st-name">${esc(t('main_storage_card'))}${cur.uri ? '' : `<span class="storage-tag">${esc(t('main_storage_not_set'))}</span>`}</span>
@@ -85,6 +86,9 @@
       const f = await invoke('select_folder', { folderId });
       S.currentFolder = f;
       S.settings.pref_limit_to_sdcard_new = ({ internal: 1, external: 2, music: 3, recordings: 4 })[f.kind] || S.settings.pref_limit_to_sdcard_new;
+      if (f.kind === 'main') S.settings.pref_main_auto = true;
+      else if (S.settings.pref_main_tree) S.settings.pref_main_auto = false;
+      if (S.mainStorage) S.mainStorage.auto = S.settings.pref_main_auto !== false;
       lib.setStorageMenu(false);
       await lib.refreshFiles();
       if (RF.panels && RF.panels.syncLocationSelect) RF.panels.syncLocationSelect();
@@ -133,17 +137,54 @@
   const applyMainInfo = (info) => {
     if (!info) return;
     const auto = info.auto !== false;
-    S.mainStorage = { uri: info.uri || '', name: info.name || '', path: info.path || '', auto };
+    S.mainStorage = {
+      uri: info.uri || '', name: info.name || '', path: info.path || '', fs: info.fs || '',
+      auto, access: !!info.access, direct: !!info.direct,
+    };
     if (!S.settings) S.settings = {};
     S.settings.pref_main_tree = info.uri || '';
     S.settings.pref_main_name = info.name || '';
     S.settings.pref_main_path = info.path || '';
+    S.settings.pref_main_fs = info.fs || '';
     S.settings.pref_main_auto = auto;
   };
+  lib.applyMainInfo = applyMainInfo;
   lib.mainStorage = () => {
     if (S.mainStorage) return S.mainStorage;
     const s = S.settings || {};
-    return { uri: s.pref_main_tree || '', name: s.pref_main_name || '', path: s.pref_main_path || '', auto: s.pref_main_auto !== false };
+    const uri = s.pref_main_tree || '';
+    const fsPath = s.pref_main_fs || '';
+    return { uri, name: s.pref_main_name || '', path: s.pref_main_path || '', fs: fsPath, auto: s.pref_main_auto !== false, access: false, direct: false };
+  };
+  // True when the path already lives inside the chosen main storage folder.
+  lib.inMainStorage = (path) => {
+    const base = String(lib.mainStorage().fs || '').replace(/\/+$/, '');
+    if (!base || !path) return false;
+    const p = String(path).replace(/\\/g, '/').replace(/\/+$/, '');
+    return p === base || p.startsWith(base + '/');
+  };
+  // Re-reads the main storage state from the backend (also syncs the folder after access is granted).
+  lib.refreshMainStorage = async () => {
+    if (!RF.isAndroid) return null;
+    try {
+      const info = await invoke('get_main_storage');
+      applyMainInfo(info);
+      return info;
+    } catch (_) { return null; }
+  };
+  // Pulls folders + current folder + settings after the backend changed them (folder added/removed).
+  const reloadAfterMainChange = async () => {
+    try {
+      const boot = await invoke('get_bootstrap');
+      S.folders = boot.folders;
+      S.currentFolder = boot.current_folder;
+      S.settings = boot.settings;
+      const ms = S.mainStorage;
+      if (ms) applyMainInfo(Object.assign({}, ms, { auto: S.settings.pref_main_auto !== false }));
+      lib.renderStorage();
+      await lib.refreshFiles();
+      if (RF.panels && RF.panels.syncFromSettings) RF.panels.syncFromSettings();
+    } catch (_) {}
   };
 
   // Opens the Android folder picker and waits (polling get_main_storage) until it returns.
@@ -173,6 +214,7 @@
         if (pk && pk.status === 'chosen') {
           applyMainInfo(info);
           toast(t('main_storage_set', info.path || info.name || pk.name || ''), 'ok', 4800);
+          await reloadAfterMainChange();
           return { ok: true, info };
         }
         if (pk && pk.status === 'error') {
@@ -194,11 +236,16 @@
       const info = await invoke('clear_main_storage');
       applyMainInfo(info);
       toast(t('main_storage_removed'), 'info', 3200);
+      await reloadAfterMainChange();
       return info;
     } catch (e) { toast(RF.err(e), 'error'); return null; }
   };
 
   lib.exportToMain = async (path, opts = {}) => {
+    if (lib.inMainStorage(path)) {
+      if (!opts.silent) toast(t('main_storage_already', RF.baseName(path)), 'info', 3600);
+      return null;
+    }
     try {
       const res = await invoke('export_to_main_storage', { path });
       if (!opts.silent) toast(t('main_storage_copied', res.display_path || res.name), 'ok', 4400);
@@ -212,6 +259,7 @@
   // Copies every file of the current library folder into the chosen main storage folder.
   lib.exportAllToMain = async () => {
     if (!lib.mainStorage().uri) { toast(t('main_storage_none'), 'info', 4200); return null; }
+    if (S.currentFolder && S.currentFolder.kind === 'main') { toast(t('main_storage_all_here'), 'info', 3200); return { ok: 0, failed: 0, errors: [] }; }
     const entries = (S.entries || []).slice();
     if (!entries.length) { toast(t('main_storage_none_copied'), 'info', 3000); return { ok: 0, failed: 0, errors: [] }; }
     let ok = 0; const errors = [];
@@ -471,7 +519,9 @@
       { label: t('play'), icon: 'play', onClick: () => { if (RF.deck) RF.deck.openEntry(entry, { play: true }); } },
       ...(RF.isAndroid ? [
         { label: t('open_with'), icon: 'popout', onClick: () => lib.openWith(entry.path) },
-        { label: t('export_main_storage'), icon: 'folder', onClick: () => lib.exportToMain(entry.path) },
+        ...(lib.mainStorage().uri && !lib.inMainStorage(entry.path) ? [
+          { label: t('export_main_storage'), icon: 'folder', onClick: () => lib.exportToMain(entry.path) },
+        ] : []),
       ] : []),
       { label: t('rename'), icon: 'rename', onClick: () => RF.dialogs.rename(entry) },
       { label: t('metadata'), icon: 'tag', onClick: () => RF.dialogs.metadata(entry.path) },
@@ -587,7 +637,9 @@
       if (ev.target.closest('[data-add-folder]')) { lib.addFolder(); return; }
       if (ev.target.closest('[data-main-storage]')) {
         lib.setStorageMenu(false);
-        if (lib.mainStorage().uri) RF.dialogs.settings('storage');
+        const ms = lib.mainStorage();
+        if (ms.uri && S.folders.some((f) => f.kind === 'main')) lib.selectFolder('main');
+        else if (ms.uri) RF.dialogs.settings('storage');
         else lib.chooseMainStorage();
         return;
       }

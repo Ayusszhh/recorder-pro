@@ -736,6 +736,11 @@ pub struct Bootstrap {
 
 #[tauri::command]
 pub fn get_bootstrap(state: State<'_, AppState>) -> Result<Bootstrap, String> {
+    // Keep the main-storage folder in sync with the current "All files access" state at startup.
+    #[cfg(target_os = "android")]
+    if sync_main_storage(&state) {
+        state.save_settings();
+    }
     let settings = state.settings.lock().unwrap().clone();
     let folders = folders_from_settings(&settings, &state.app_data);
     let current = current_folder_entry(&settings, &state.app_data);
@@ -846,16 +851,23 @@ pub fn set_input_device(state: State<'_, AppState>, name: String) -> Result<Inpu
 #[tauri::command]
 pub fn set_settings(state: State<'_, AppState>, patch: Map<String, Value>) -> Result<SettingsMap, String> {
     let mut guard = state.settings.lock().unwrap();
+    let mut main_auto_touched = false;
     for (k, v) in patch {
         if k == "folders" || k == "current_folder" {
             continue;
         }
+        if k == "pref_main_auto" {
+            main_auto_touched = true;
+        }
         guard.insert(k, v);
     }
-    let out = guard.clone();
     drop(guard);
+    if main_auto_touched {
+        // Turning "record directly in main storage" on or off also switches the recording folder.
+        sync_main_storage(&state);
+    }
     state.save_settings();
-    Ok(out)
+    Ok(state.settings.lock().unwrap().clone())
 }
 
 #[tauri::command]
@@ -879,6 +891,13 @@ pub fn select_folder(state: State<'_, AppState>, folder_id: String) -> Result<Fo
     };
     if let Some(l) = limit {
         guard.insert("pref_limit_to_sdcard_new".into(), json!(l));
+    }
+    // Choosing the main storage folder means "record directly there"; choosing any other folder
+    // means new recordings go to that folder instead.
+    if f.kind == "main" {
+        guard.insert("pref_main_auto".into(), json!(true));
+    } else if get_bool(&guard, "pref_main_auto", true) && guard.get("pref_main_tree").and_then(|v| v.as_str()).map(|s| !s.trim().is_empty()).unwrap_or(false) {
+        guard.insert("pref_main_auto".into(), json!(false));
     }
     drop(guard);
     state.save_settings();
@@ -955,6 +974,8 @@ pub fn go_home_folder(state: State<'_, AppState>) -> Result<Folder, String> {
     let f = folders.iter().find(|f| f.kind == kind).or_else(|| folders.first()).cloned().ok_or_else(|| "No folder available.".to_string())?;
     fs::create_dir_all(&f.path).map_err(|e| format!("Cannot open folder: {}", e))?;
     guard.insert("current_folder".into(), json!(f.path));
+    // Picking the location in Settings means built-in folders, so direct main-storage recording stops.
+    guard.insert("pref_main_auto".into(), json!(false));
     drop(guard);
     state.save_settings();
     Ok(f)
@@ -976,19 +997,133 @@ pub struct MainStorageInfo {
     pub uri: String,
     pub name: String,
     pub path: String,
+    /// Absolute filesystem path of the chosen folder when it lives on this device's shared storage.
+    pub fs: String,
     pub auto: bool,
+    /// True when the app has "All files access" and can write straight into `fs`.
+    pub access: bool,
+    /// True when new recordings are written directly into the chosen folder (no library copy, no copy step).
+    pub direct: bool,
     pub picking: bool,
     /// One-shot result of the last folder picker (chosen / cancelled / error).
     pub pick: Option<MainPickInfo>,
 }
 
+/// True when the app can read/write shared folders by filesystem path (Android 11+ "All files access").
+fn file_access_ok() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        crate::android::has_all_files_access()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        false
+    }
+}
+
+/// The built-in folder selected by the "Recording location" preference.
+fn builtin_location_folder(m: &SettingsMap, app_data: &Path) -> Option<Folder> {
+    let folders = folders_from_settings(m, app_data);
+    let kind = match get_i64(m, "pref_limit_to_sdcard_new", 3) {
+        1 => "internal",
+        2 => "external",
+        3 => "music",
+        _ => "recordings",
+    };
+    folders.iter().find(|f| f.kind == kind).or_else(|| folders.iter().find(|f| f.kind != "main")).cloned()
+}
+
+/// Keeps the library folder list and the current folder in sync with the main-storage setting:
+/// - folder chosen + All files access: the shared folder becomes a library folder ("Main storage")
+///   and, while "record directly" is on, the current recording folder - so recordings are written
+///   straight into it with no second copy.
+/// - access missing or no folder: the "Main storage" folder entry is removed again.
+/// Returns true when the settings were changed (the caller saves them).
+fn sync_main_storage(state: &AppState) -> bool {
+    let access = file_access_ok();
+    let mut guard = state.settings.lock().unwrap();
+    let mut changed = false;
+    // Backfill the filesystem path for folders chosen before direct storage existed.
+    #[cfg(target_os = "android")]
+    {
+        let tree0 = get_str(&guard, "pref_main_tree", "");
+        let fs0 = get_str(&guard, "pref_main_fs", "");
+        if !tree0.trim().is_empty() && fs0.trim().is_empty() {
+            let derived = crate::android::tree_fs_path(&tree0);
+            if !derived.trim().is_empty() {
+                guard.insert("pref_main_fs".into(), json!(derived));
+                changed = true;
+            }
+        }
+    }
+    let tree = get_str(&guard, "pref_main_tree", "");
+    let fs_path = get_str(&guard, "pref_main_fs", "").trim_end_matches('/').to_string();
+    let auto = get_bool(&guard, "pref_main_auto", true);
+    let direct = !tree.trim().is_empty() && !fs_path.trim().is_empty() && access;
+    let mut folders = folders_from_settings(&guard, &state.app_data);
+    let had_main = folders.iter().any(|f| f.id == "main" || f.kind == "main");
+    let cur = get_str(&guard, "current_folder", "");
+    if direct {
+        if !Path::new(&fs_path).is_dir() {
+            let _ = fs::create_dir_all(&fs_path);
+        }
+        if let Some(f) = folders.iter_mut().find(|f| f.id == "main" || f.kind == "main") {
+            if f.path != fs_path || f.kind != "main" || f.name != "Main storage" || f.removable {
+                f.path = fs_path.clone();
+                f.kind = "main".into();
+                f.name = "Main storage".into();
+                f.removable = false;
+                changed = true;
+            }
+        } else {
+            folders.push(Folder { id: "main".into(), name: "Main storage".into(), path: fs_path.clone(), kind: "main".into(), removable: false });
+            changed = true;
+        }
+        if changed {
+            guard.insert("folders".into(), serde_json::to_value(&folders).unwrap_or(Value::Null));
+        }
+        if auto {
+            if cur != fs_path {
+                guard.insert("current_folder".into(), json!(fs_path));
+                changed = true;
+            }
+        } else if cur.trim_end_matches('/') == fs_path {
+            let next = builtin_location_folder(&guard, &state.app_data).map(|f| f.path).unwrap_or_default();
+            if next != cur {
+                guard.insert("current_folder".into(), json!(next));
+                changed = true;
+            }
+        }
+    } else if had_main {
+        let main_paths: Vec<String> = folders
+            .iter()
+            .filter(|f| f.id == "main" || f.kind == "main")
+            .map(|f| f.path.trim_end_matches('/').to_string())
+            .collect();
+        folders.retain(|f| f.id != "main" && f.kind != "main");
+        guard.insert("folders".into(), serde_json::to_value(&folders).unwrap_or(Value::Null));
+        changed = true;
+        if cur.is_empty() || main_paths.iter().any(|p| p == cur.trim_end_matches('/')) {
+            let next = builtin_location_folder(&guard, &state.app_data).map(|f| f.path).unwrap_or_default();
+            guard.insert("current_folder".into(), json!(next));
+        }
+    }
+    changed
+}
+
 fn main_storage_info(state: &AppState) -> MainStorageInfo {
+    let access = file_access_ok();
     let m = state.settings.lock().unwrap();
+    let uri = get_str(&m, "pref_main_tree", "");
+    let fs_path = get_str(&m, "pref_main_fs", "");
     MainStorageInfo {
-        uri: get_str(&m, "pref_main_tree", ""),
+        direct: !uri.trim().is_empty() && !fs_path.trim().is_empty() && access,
+        uri,
         name: get_str(&m, "pref_main_name", ""),
         path: get_str(&m, "pref_main_path", ""),
+        fs: fs_path,
         auto: get_bool(&m, "pref_main_auto", true),
+        access,
         picking: false,
         pick: None,
     }
@@ -1016,6 +1151,7 @@ pub fn pick_main_storage_folder(state: State<'_, AppState>) -> Result<(), String
 pub fn get_main_storage(state: State<'_, AppState>) -> MainStorageInfo {
     let mut picking = false;
     let mut pick: Option<MainPickInfo> = None;
+    let mut dirty = false;
     #[cfg(target_os = "android")]
     {
         let (still_picking, outcome) = crate::android::poll_main_pick();
@@ -1030,12 +1166,14 @@ pub fn get_main_storage(state: State<'_, AppState>) -> MainStorageInfo {
                 if !prev_tree.trim().is_empty() && prev_tree != o.uri {
                     crate::android::release_tree_permission(&prev_tree);
                 }
+                let fs_path = crate::android::tree_fs_path(&o.uri);
                 let mut guard = state.settings.lock().unwrap();
                 guard.insert("pref_main_tree".into(), json!(o.uri));
                 guard.insert("pref_main_name".into(), json!(o.name));
                 guard.insert("pref_main_path".into(), json!(o.path));
+                guard.insert("pref_main_fs".into(), json!(fs_path));
                 drop(guard);
-                state.save_settings();
+                dirty = true;
                 pick = Some(MainPickInfo { status: "chosen".into(), uri: o.uri, name: o.name, path: o.path, error: String::new() });
             } else if !o.error.is_empty() {
                 pick = Some(MainPickInfo { status: "error".into(), uri: String::new(), name: String::new(), path: String::new(), error: o.error });
@@ -1044,10 +1182,31 @@ pub fn get_main_storage(state: State<'_, AppState>) -> MainStorageInfo {
             }
         }
     }
+    // Also runs when the app regains focus after the "All files access" screen: once access is
+    // granted the chosen folder becomes a library folder and (with auto on) the recording folder.
+    if sync_main_storage(&state) {
+        dirty = true;
+    }
+    if dirty {
+        state.save_settings();
+    }
     let mut info = main_storage_info(&state);
     info.picking = picking;
     info.pick = pick;
     info
+}
+
+/// Opens the Android "All files access" screen so a chosen shared folder can be written directly.
+#[tauri::command]
+pub fn open_all_files_access_settings() -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        crate::android::open_all_files_access_settings()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Err("File access settings are only available in the Android build.".into())
+    }
 }
 
 /// Forgets the chosen main storage folder and drops its persisted folder permission.
@@ -1068,7 +1227,9 @@ pub fn clear_main_storage(state: State<'_, AppState>) -> MainStorageInfo {
         guard.remove("pref_main_tree");
         guard.remove("pref_main_name");
         guard.remove("pref_main_path");
+        guard.remove("pref_main_fs");
     }
+    sync_main_storage(&state);
     state.save_settings();
     main_storage_info(&state)
 }
@@ -1081,6 +1242,8 @@ pub struct MainStorageExport {
 }
 
 /// Copies an existing library file into the chosen Android main storage folder.
+/// With "All files access" the copy goes straight to the folder's filesystem path; otherwise it
+/// falls back to the system folder picker (SAF) stream copy.
 #[tauri::command(async)]
 pub fn export_to_main_storage(state: State<'_, AppState>, path: String) -> Result<MainStorageExport, String> {
     let src = PathBuf::from(&path);
@@ -1097,15 +1260,46 @@ pub fn export_to_main_storage(state: State<'_, AppState>, path: String) -> Resul
     }
     let disp = get_str(&settings, "pref_main_path", "");
     let fname = src.file_name().and_then(|s| s.to_str()).unwrap_or("recording").to_string();
+    let display_of = |name: &str| -> String {
+        if disp.is_empty() { name.to_string() } else { format!("{}/{}", disp.trim_end_matches('/'), name) }
+    };
+    // Direct mode: the shared folder is a normal directory for this app - copy without SAF.
+    let fs_path = get_str(&settings, "pref_main_fs", "");
+    if !fs_path.trim().is_empty() && file_access_ok() {
+        let dir = PathBuf::from(fs_path.trim_end_matches('/'));
+        if !dir.exists() {
+            fs::create_dir_all(&dir).map_err(|e| format!("Could not open the main storage folder: {}", e))?;
+        }
+        if src.parent().map(|p| p == dir.as_path()).unwrap_or(false) {
+            return Ok(MainStorageExport { uri: String::new(), name: fname.clone(), display_path: display_of(&fname) });
+        }
+        let src_len = fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
+        let existing = dir.join(&fname);
+        let dest = if existing.is_file() && fs::metadata(&existing).map(|m| m.len()).unwrap_or(u64::MAX) == src_len {
+            existing // already there (same name and size): do not create a duplicate
+        } else {
+            let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("recording");
+            let target = unique_path(&dir, stem, ext);
+            fs::copy(&src, &target).map_err(|e| format!("Could not copy to main storage: {}", e))?;
+            if fs::metadata(&target).map(|m| m.len()).unwrap_or(0) != src_len {
+                let _ = fs::remove_file(&target);
+                return Err("Could not copy to main storage: the copy could not be verified.".into());
+            }
+            target
+        };
+        let name = dest.file_name().and_then(|s| s.to_str()).unwrap_or(&fname).to_string();
+        return Ok(MainStorageExport { uri: String::new(), name: name.clone(), display_path: display_of(&name) });
+    }
     #[cfg(target_os = "android")]
     {
         let (uri, name) = crate::android::save_file_to_main_storage(&tree, &src.to_string_lossy(), &fname)?;
-        let display_path = if disp.is_empty() { name.clone() } else { format!("{}/{}", disp.trim_end_matches('/'), name) };
+        let display_path = display_of(&name);
         Ok(MainStorageExport { uri, name, display_path })
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (fname, disp);
+        let _ = (fname, display_of);
         Err("Main storage folders are only available in the Android build.".into())
     }
 }
@@ -1713,19 +1907,28 @@ pub fn stop_recording(state: State<'_, AppState>) -> Result<StopResult, String> 
     match result {
         Ok((path, mut warning)) => {
             let duration_ms = probe_duration_ms(&state.ffmpeg, &path);
-            // Android main storage: copy the finished recording into the shared folder chosen by
-            // the user. The library copy stays for editing; the public copy is playable everywhere.
+            // Android main storage: with "All files access" the chosen shared folder is a normal
+            // library folder, so the take was written straight into it - nothing to copy.
+            // Otherwise (older Android or non-local providers) the finished file is copied into
+            // the chosen folder when the direct/auto option is on.
             let mut main_storage_file: Option<String> = None;
             #[cfg(target_os = "android")]
             {
                 let tree = get_str(&settings, "pref_main_tree", "");
                 let auto = get_bool(&settings, "pref_main_auto", true);
-                if !tree.trim().is_empty() && auto {
+                let fs_path = get_str(&settings, "pref_main_fs", "").trim_end_matches('/').to_string();
+                let disp = get_str(&settings, "pref_main_path", "");
+                let display_of = |name: &str| if disp.is_empty() { name.to_string() } else { format!("{}/{}", disp.trim_end_matches('/'), name) };
+                let in_main = !fs_path.is_empty()
+                    && path.parent().map(|p| p.to_string_lossy().trim_end_matches('/') == fs_path).unwrap_or(false);
+                if in_main && !tree.trim().is_empty() {
+                    let fname = path.file_name().and_then(|s| s.to_str()).unwrap_or("recording");
+                    main_storage_file = Some(display_of(fname));
+                } else if !tree.trim().is_empty() && auto {
                     let fname = path.file_name().and_then(|s| s.to_str()).unwrap_or("recording").to_string();
                     match crate::android::save_file_to_main_storage(&tree, &path.to_string_lossy(), &fname) {
                         Ok((_uri, final_name)) => {
-                            let disp = get_str(&settings, "pref_main_path", "");
-                            main_storage_file = Some(if disp.is_empty() { final_name } else { format!("{}/{}", disp.trim_end_matches('/'), final_name) });
+                            main_storage_file = Some(display_of(&final_name));
                         }
                         Err(e) => {
                             let msg = format!("Recording saved in the app library, but it could not be copied to main storage: {}", e);

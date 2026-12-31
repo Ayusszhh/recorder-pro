@@ -6,9 +6,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.MimeTypeMap
@@ -385,6 +387,64 @@ class MainActivity : TauriActivity() {
         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
       )
     } catch (_: Throwable) {
+    }
+  }
+
+  /** True on Android 11+ when the user granted "All files access" to Recorder Pro. */
+  @Keep
+  fun hasAllFilesAccess(): Boolean {
+    return try {
+      if (android.os.Build.VERSION.SDK_INT < 30) false else Environment.isExternalStorageManager()
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  /** Opens the system screen where the user grants "All files access" to this app. */
+  @Keep
+  fun openAllFilesAccessSettings() {
+    runOnUiThread {
+      try {
+        val intent = if (android.os.Build.VERSION.SDK_INT >= 30) {
+          Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))
+        } else {
+          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        }
+        startActivity(intent)
+      } catch (_: Throwable) {
+        try {
+          startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        } catch (_: Throwable) {
+        }
+      }
+    }
+  }
+
+  /**
+   * Absolute filesystem path of a SAF tree URI when the folder lives on this device's shared
+   * storage (primary:Documents/Recorder Pro -> /storage/emulated/0/Documents/Recorder Pro).
+   * Returns "" for providers that are not local storage.
+   */
+  @Keep
+  fun treeFsPath(treeUriStr: String): String {
+    return try {
+      val uri = Uri.parse(treeUriStr)
+      if (uri.authority != "com.android.externalstorage.documents") return ""
+      val docId = DocumentsContract.getTreeDocumentId(uri)
+      val idx = docId.indexOf(':')
+      if (idx < 0) return ""
+      val vol = docId.substring(0, idx)
+      val rel = docId.substring(idx + 1).trim('/')
+      if (rel.split('/').any { it == ".." }) return ""
+      val base = if (vol.equals("primary", true)) {
+        Environment.getExternalStorageDirectory().absolutePath
+      } else {
+        "/storage/$vol"
+      }
+      val full = if (rel.isEmpty()) base else "$base/$rel"
+      if (File(full).isDirectory) full else ""
+    } catch (_: Throwable) {
+      ""
     }
   }
 

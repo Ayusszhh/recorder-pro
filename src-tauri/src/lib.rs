@@ -59,6 +59,7 @@ pub fn run() {
             commands::get_main_storage,
             commands::clear_main_storage,
             commands::export_to_main_storage,
+            commands::open_all_files_access_settings,
             commands::list_files,
             commands::get_waveform,
             commands::get_status,

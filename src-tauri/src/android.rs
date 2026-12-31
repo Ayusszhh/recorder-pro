@@ -362,6 +362,44 @@ pub fn release_tree_permission(tree_uri: &str) {
     });
 }
 
+/// True on Android 11+ when the user granted "All files access" (needed to record straight into a shared folder).
+pub fn has_all_files_access() -> bool {
+    with_activity(|env, activity| {
+        let res = env.call_method(activity, "hasAllFilesAccess", "()Z", &[]).ok()?.z().ok()?;
+        Some(res)
+    })
+    .unwrap_or(false)
+}
+
+/// Opens the system "All files access" screen for Recorder Pro.
+pub fn open_all_files_access_settings() -> Result<(), String> {
+    let sent = with_activity(|env, activity| {
+        env.call_method(activity, "openAllFilesAccessSettings", "()V", &[]).ok()?;
+        Some(())
+    });
+    if sent.is_some() {
+        Ok(())
+    } else {
+        Err("Could not open the file access settings.".into())
+    }
+}
+
+/// Absolute filesystem path for a local-storage SAF tree URI ("" when the provider is not local storage).
+pub fn tree_fs_path(tree_uri: &str) -> String {
+    with_activity(|env, activity| {
+        let jt = env.new_string(tree_uri).ok()?;
+        let jt_obj: JObject = jt.into();
+        let out = env
+            .call_method(activity, "treeFsPath", "(Ljava/lang/String;)Ljava/lang/String;", &[JValue::Object(&jt_obj)])
+            .ok()?
+            .l()
+            .ok()?;
+        let s: String = env.get_string(&JString::from(out)).ok()?.into();
+        Some(s)
+    })
+    .unwrap_or_default()
+}
+
 /// Opens a file from the app data folder in another installed app through our FileProvider chooser.
 pub fn open_file_with_external(path: &str) -> Result<(), String> {
     let msg = with_activity(|env, activity| {

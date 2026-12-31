@@ -111,6 +111,11 @@ pub fn default_settings() -> SettingsMap {
     put("pref_metadata_comment", json!("Recorded with Recorder Pro."));
     put("pref_metadata_cover", json!(""));
     put("pref_limit_to_sdcard_new", json!(3));
+    put("pref_main_tree", json!(""));
+    put("pref_main_name", json!(""));
+    put("pref_main_path", json!(""));
+    put("pref_main_fs", json!(""));
+    put("pref_main_auto", json!(true));
     put("pref_recording_name_format", json!(0));
     put("pref_language", json!(1));
     put("pref_theme", json!(1));

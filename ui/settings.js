@@ -27,8 +27,23 @@
     const name = s.pref_main_name || '';
     const path = s.pref_main_path || '';
     const auto = s.pref_main_auto !== false;
+    const ms = RF.library.mainStorage();
+    const fs = s.pref_main_fs || ms.fs || '';
+    const access = !!ms.access;
+    const direct = !!ms.direct || (uri && fs && access);
+    const activeDirect = direct && auto;
+    let note = 'main_storage_desc';
+    if (uri) note = direct ? 'main_storage_desc_direct' : (fs ? 'main_storage_desc_need_access' : 'main_storage_desc_copy');
+    const accessRow = (uri && fs && !access)
+      ? `<div class="ms-access-row"><div class="copy"><div class="t">${esc(t('ms_access_title'))}</div><div class="d">${esc(t('ms_access_desc'))}</div></div><button type="button" class="soft-btn accent" id="msAccess">${icon('folder', 'sm')}<span>${esc(t('ms_access_btn'))}</span></button></div>`
+      : '';
+    const directBadge = activeDirect
+      ? `<div class="ms-direct-note">${icon('check', 'sm')}<span>${esc(t('ms_direct_active'))}</span></div>`
+      : '';
+    const inMain = S.currentFolder && S.currentFolder.kind === 'main';
+    const showCopyAll = uri && !(direct && inMain);
     return `<div id="mainStorageGroup">${group(t('main_storage_title'), `
-      <div class="set-row stack"><div class="copy"><div class="t">${esc(t('main_storage_title'))}</div><div class="d">${esc(t('main_storage_desc'))}</div></div>
+      <div class="set-row stack"><div class="copy"><div class="t">${esc(t('main_storage_title'))}</div><div class="d">${esc(t(note))}</div></div>
         <div class="main-storage-box">
           <div class="ms-current${uri ? '' : ' none'}">
             <span class="ms-ico">${icon('folder', 'sm')}</span>
@@ -38,11 +53,13 @@
             <button type="button" class="soft-btn accent" id="msChoose">${icon('folder', 'sm')}<span>${esc(t(uri ? 'ms_change_folder' : 'ms_choose_folder'))}</span></button>
             ${uri ? `<button type="button" class="soft-btn" id="msClear">${icon('x', 'sm')}<span>${esc(t('ms_remove'))}</span></button>` : ''}
           </div>
+          ${accessRow}
+          ${directBadge}
           <div class="ms-auto-row">
-            <div class="copy"><div class="t">${esc(t('ms_auto_title'))}</div><div class="d">${esc(t('ms_auto_desc'))}</div></div>
+            <div class="copy"><div class="t">${esc(t('ms_auto_title'))}</div><div class="d">${esc(t(direct ? 'ms_auto_desc_direct' : 'ms_auto_desc'))}</div></div>
             ${sw('msAuto', 'pref_main_auto', auto, false, true)}
           </div>
-          ${uri ? `<div class="chips-row"><button type="button" class="soft-btn" id="msCopyAll">${icon('copy', 'sm')}<span>${esc(t('ms_copy_all'))}</span></button></div>` : ''}
+          ${showCopyAll ? `<div class="chips-row"><button type="button" class="soft-btn" id="msCopyAll">${icon('copy', 'sm')}<span>${esc(t('ms_copy_all'))}</span></button></div>` : ''}
         </div>
       </div>`)}</div>`;
   }
@@ -58,7 +75,11 @@
   function panelStorage() {
     const s = S.settings;
     const loc = Number(s.pref_limit_to_sdcard_new || 3);
-    const locOpts = [['1', 'internal'], ['2', 'external'], ['3', 'music'], ['4', 'recordings']].map(([v, k]) => `<option value="${v}" ${loc === Number(v) ? 'selected' : ''}>${esc(t('storage_short_' + k))}</option>`).join('');
+    const curIsMain = !!(S.currentFolder && S.currentFolder.kind === 'main');
+    const hasMain = !!(S.folders || []).some((f) => f.kind === 'main');
+    const ms = RF.isAndroid ? RF.library.mainStorage() : null;
+    const locOpts = [['1', 'internal'], ['2', 'external'], ['3', 'music'], ['4', 'recordings']].map(([v, k]) => `<option value="${v}" ${!curIsMain && loc === Number(v) ? 'selected' : ''}>${esc(t('storage_short_' + k))}</option>`).join('')
+      + (hasMain ? `<option value="main" ${curIsMain ? 'selected' : ''}>${esc(t('main_storage_card'))}${ms && ms.path ? ` (${esc(ms.path)})` : ''}</option>` : '');
     return `${mainStorageGroup()}${group(t('limit_to_sdcard_title'), row(t('limit_to_sdcard_title'), t('limit_to_sdcard_label'), `<select id="stLocation" data-location>${locOpts}</select>`))}
       ${group(t('set_folders'), `
         <div class="set-row stack"><div class="copy"><div class="t">${esc(t('set_folders'))}</div><div class="d">${esc(t('set_folders_desc'))}</div></div>
@@ -162,7 +183,7 @@
 
   function panelAbout() {
     const boot = S.boot || {};
-    const ver = boot.app_version || '1.1.1';
+    const ver = boot.app_version || '1.1.2';
     return `<div class="about-hero">
         <span class="ah-logo" aria-hidden="true"><svg viewBox="20 20 216 216" width="52" height="52"><path fill="var(--accent)" fill-rule="evenodd" d="M 80 20 H 176 A 60 60 0 0 1 236 80 V 176 A 60 60 0 0 1 176 236 H 80 A 60 60 0 0 1 20 176 V 80 A 60 60 0 0 1 80 20 Z M 46 116 A 10 10 0 0 1 66 116 V 140 A 10 10 0 0 1 46 140 Z M 82 98 A 10 10 0 0 1 102 98 V 158 A 10 10 0 0 1 82 158 Z M 118 70 A 10 10 0 0 1 138 70 V 186 A 10 10 0 0 1 118 186 Z M 154 88 A 10 10 0 0 1 174 88 V 168 A 10 10 0 0 1 154 168 Z M 190 108 A 10 10 0 0 1 210 108 V 148 A 10 10 0 0 1 190 148 Z"/></svg></span>
         <div><h3>Recorder Pro</h3><p>${esc(t('about_tagline'))} · v${esc(ver)}</p></div>
@@ -220,6 +241,36 @@
         D.paintRanges(body);
         renderFolderList(body);
 
+        const syncLocSelect = () => {
+          const sel = $('#stLocation', body);
+          if (!sel) return;
+          const cur = S.currentFolder;
+          const ms = RF.library.mainStorage();
+          let opt = sel.querySelector('option[value="main"]');
+          if (ms && ms.uri && (S.folders || []).some((f) => f.kind === 'main')) {
+            if (!opt) { opt = document.createElement('option'); opt.value = 'main'; sel.appendChild(opt); }
+            opt.textContent = `${t('main_storage_card')}${ms.path ? ` (${ms.path})` : ''}`;
+          } else if (opt) opt.remove();
+          sel.value = (cur && cur.kind === 'main') ? 'main' : String((S.settings && S.settings.pref_limit_to_sdcard_new) || 3);
+        };
+        const syncMainUi = async () => {
+          if (!RF.isAndroid) return;
+          try {
+            const boot = await invoke('get_bootstrap');
+            S.folders = boot.folders; S.currentFolder = boot.current_folder; S.settings = boot.settings;
+            await RF.library.refreshMainStorage();
+            RF.library.renderStorage();
+            await RF.library.refreshFiles();
+            renderFolderList(body); rerenderMainStorage(body); syncLocSelect();
+            if (RF.panels && RF.panels.syncFromSettings) RF.panels.syncFromSettings();
+          } catch (_) {}
+        };
+        if (RF.isAndroid) {
+          syncMainUi();
+          window.addEventListener('focus', () => { syncMainUi(); }, { signal: settingsAbort.signal });
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) syncMainUi(); }, { signal: settingsAbort.signal });
+        }
+
         // range live labels
         body.addEventListener('input', (ev) => {
           const el = ev.target;
@@ -241,6 +292,7 @@
           else val = el.value;
           try {
             S.settings = await RF.saveSettings({ [key]: val });
+            if (key === 'pref_main_auto') { await syncMainUi(); return; }
             // propagate to dock/panels
             if (RF.panels && RF.panels.syncFromSettings) RF.panels.syncFromSettings();
           } catch (e) { toast(RF.err(e), 'error'); }
@@ -254,15 +306,19 @@
             return;
           }
           if (el.id === 'stLocation') {
-            const map = { 1: 'internal', 2: 'external', 3: 'music', 4: 'recordings' };
-            const kind = map[Number(el.value)] || 'music';
             try {
-              S.settings = await RF.saveSettings({ pref_limit_to_sdcard_new: Number(el.value) });
-              const f = await invoke('go_home_folder');
-              S.currentFolder = f;
-              await RF.library.refreshFiles();
+              if (el.value === 'main') {
+                await invoke('select_folder', { folderId: 'main' });
+              } else {
+                await RF.saveSettings({ pref_limit_to_sdcard_new: Number(el.value) });
+                await invoke('go_home_folder');
+              }
+              const boot = await invoke('get_bootstrap');
+              S.settings = boot.settings; S.folders = boot.folders; S.currentFolder = boot.current_folder;
+              await RF.library.refreshMainStorage();
               RF.library.renderStorage();
-              renderFolderList(body);
+              await RF.library.refreshFiles();
+              renderFolderList(body); rerenderMainStorage(body); syncLocSelect();
               if (RF.panels && RF.panels.syncFromSettings) RF.panels.syncFromSettings();
             } catch (e) { toast(RF.err(e), 'error'); }
             return;
@@ -285,18 +341,22 @@
             } catch (e) { toast(RF.err(e), 'error'); }
             return;
           }
+          if (ev.target.closest('#msAccess')) {
+            try { await invoke('open_all_files_access_settings'); } catch (e) { toast(RF.err(e), 'error'); }
+            return;
+          }
           if (ev.target.closest('#msChoose')) {
             const btn = ev.target.closest('#msChoose');
             btn.disabled = true;
             await RF.library.chooseMainStorage();
-            rerenderMainStorage(body);
+            await syncMainUi();
             return;
           }
           if (ev.target.closest('#msClear')) {
             const btn = ev.target.closest('#msClear');
             btn.disabled = true;
             await RF.library.clearMainStorage();
-            rerenderMainStorage(body);
+            await syncMainUi();
             return;
           }
           if (ev.target.closest('#msCopyAll')) {

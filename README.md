@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/exports/lockups/recorder-pro-lockup-horizontal-dark-1200.png"><img src="brand/exports/lockups/recorder-pro-lockup-horizontal-1200.png" width="440" alt="Recorder Pro"></picture></p>
 
-**Version 1.1.1**
+**Version 1.1.2**
 
 Field recorder and waveform editor for **Windows**, **Linux** and **Android**, built with Rust + Tauri 2.
 
@@ -19,6 +19,11 @@ Field recorder and waveform editor for **Windows**, **Linux** and **Android**, b
   - Windows desktop: an **(i)** tips button explains how to turn off Windows audio enhancements.
   - Linux: the picker notes that a headset mic in a combo jack shares the capture device and
     switches automatically; keep **System default** selected.
+- **Android direct storage:** choose a shared folder as **Main storage** (Settings › Storage) and
+  grant *All files access*; the folder joins the library and becomes the recording folder, so new
+  recordings, edits and renames are written straight into it - no library copy, no copy step.
+  Without the permission (or for non-local providers) finished recordings are copied to the chosen
+  folder after saving.
 - **Playback:** accurate seek, selection playback, loop/invert selection, 0-100 % volume, live
   tempo / pitch / playing-rate / speech stretching (Rubber Band; Android uses the
   asetrate + aresample + atempo chain).
@@ -41,28 +46,33 @@ Field recorder and waveform editor for **Windows**, **Linux** and **Android**, b
 | FFmpeg | bundled `ffmpeg.exe` | system `ffmpeg` | bundled `libffmpeg.so` (arm64-v8a, x86_64) |
 | Time-stretch | Rubber Band | Rubber Band (system ffmpeg) | asetrate + aresample + atempo |
 | Microphone picker | top-bar overlay | top-bar overlay + headset note | bottom sheet |
-| Shared storage | normal folders | normal folders | **Main storage** folder (SAF) + library folders |
-| Requirements | Windows 10/11, WebView2 | x86_64, WebKitGTK 4.1 | Android 8.0+ (SDK 26) |
+| Shared storage | normal folders | normal folders | **Main storage** shared folder (direct) + library folders |
+| Requirements | Windows 10/11, WebView2 | x86_64, WebKitGTK 4.1 | Android 8.0+ (SDK 26); direct shared-folder storage needs Android 11+ with "All files access" |
 
-On Android the library keeps its working copy in the app's `Private` folder; enable **Save new
-recordings to main storage** to copy finished recordings to a shared folder. "Open with..." is in the
-file menu and Edit tools. Android builds are signed with the Android debug keystore for sideloading.
+On Android the built-in library folders (`Private`, `App storage`, `Music`, `Recordings`) live in
+app-private storage. To record straight into shared storage, open **Settings › Storage › Main
+storage**, pick a folder and grant **All files access** (Android 11+, via *Open settings*): the
+folder is added to the library as **Main storage** and selected as the recording location, so
+recordings, edits, renames and deletes happen in place with no extra copies. The **Record directly in
+this folder** switch turns this on or off; without the permission, finished recordings are copied to
+the chosen folder after saving. "Open with..." is in the file menu and Edit tools. Android builds are
+signed with the Android debug keystore for sideloading.
 
-## Downloads (v1.1.1)
+## Downloads (v1.1.2)
 
 Windows and Android files are in `dist/` and attached to the
-[v1.1.1 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.1).
+[v1.1.2 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.2).
 
 | Platform | File | Size | SHA-256 |
 | --- | --- | --- | --- |
-| Windows installer (NSIS, x64) | `RecorderPro-1.1.1-x64-setup.exe` | 45.06 MiB | `27E511EB5234D779E310D7EECFE23EF4DC322542E2D0CB41F3AABE51A13C1230` |
-| Android APK, arm64 | `RecorderPro-1.1.1-arm64.apk` | 25.44 MiB | `ABFA0099367808451AF6B92E090AAF39D70AA1BBEC4FC4374E4E4209599DA100` |
-| Android APK, x86_64 | `RecorderPro-1.1.1-x86_64.apk` | 26.44 MiB | `E15975903E9890CD25064EE5EE7CC9A6564F1387A681271D2FE8CABE0682A9CE` |
+| Windows installer (NSIS, x64) | `RecorderPro-1.1.2-x64-setup.exe` | 45.06 MiB | `B03889659CFC3AAC57D8630577C5376C2337F4B3EBAEFACC2B6C5FFB9C6F3691` |
+| Android APK, arm64 | `RecorderPro-1.1.2-arm64.apk` | 25.45 MiB | `ACFCBCFC0C03597BB1709A49EE931758E444BAE3E94C67997AB6F1020158A3D5` |
+| Android APK, x86_64 | `RecorderPro-1.1.2-x86_64.apk` | 26.45 MiB | `B5E5A37ED684AA80FC8FCD0A0FC79082AD6EB70F0D168B1CD73FCA4A470ADC47` |
 
-Windows: run the installer. Android: package `studio.recpro.desktop`, versionName `1.1.1`,
-versionCode `1001001`; arm64 for phones/tablets, x86_64 for emulators.
+Windows: run the installer. Android: package `studio.recpro.desktop`, versionName `1.1.2`,
+versionCode `1001002`; arm64 for phones/tablets, x86_64 for emulators.
 
-Linux 1.1.1 packages (AppImage, RPM, DEB) are built from this source with `scripts/build-linux.sh`
+Linux 1.1.2 packages (AppImage, RPM, DEB) are built from this source with `scripts/build-linux.sh`
 on x86_64 Linux. The Linux 1.1.0 packages remain attached to the
 [v1.1.0 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.0) and use the previous
 icon.
@@ -124,13 +134,22 @@ LINUX_INSTALL.md       Linux installation guide
   picker, Windows tips dialog, layout, About) plus brand checks (Wave Tile in the sidebar and About,
   new exe/installer icon); regression suites `t18` 50/50, `t19` 14/14, `t17` 13/13, `t16` 14/14,
   `t12` clean.
-- Android (Lenovo TB361ZU tablet, Android 16, arm64, previous round on the same UI code): debug
-  build 50/50 (touch double-tap reset on all 15 sliders, mic sheet, no console errors); arm64
-  release APK 14/14 (in-place update, gain slider double-tap reset, settings, no crash/ANR). The
-  1.1.1 APKs were verified statically (package `studio.recpro.desktop` 1.1.1 / 1001001, adaptive
-  icon background `#FF5B45` + bars foreground, legacy and round launcher PNGs contain the Wave
-  Tile); the tablet was disconnected during the 1.1.1 build.
-- Linux 1.1.1 packages: build from this source with `scripts/build-linux.sh`; audio
+- Android (Lenovo TB361ZU tablet, Android 16, arm64, debug build over WebView devtools): direct
+  main storage verified end to end - SAF folder picked as `Internal storage/Documents/RecProDirect`,
+  All files access granted, folder added to the library as "Main storage" and made the recording
+  folder; recordings landed only in the shared folder (app-private `Music` untouched), played back
+  and edited (Fade in) and renamed in place; toggle off saved to `Music` with no copy, toggle on
+  returned to Main storage; the "Allow file access" row and note appear when access is missing
+  (main folder removed, current folder falls back to `Music`) and the folder is restored when access
+  returns and the app regains focus; "Save to main storage" copies directly and never duplicates;
+  the *Open settings* button opens the system All files access screen; "Stop using" clears the
+  folder and switches back to `Music`.
+- Android release APK 1.1.2 (arm64, installed in place over 1.1.1 on the tablet): release smoke
+  14/14 (package `studio.recpro.desktop` 1.1.2 / 1001002, compact home, mic sheet, gain slider
+  double-tap reset, Storage settings opens, no crash/ANR); both APKs checked statically
+  (adaptive/legacy/round Wave Tile icons, `MANAGE_EXTERNAL_STORAGE` declared). Earlier rounds on the
+  same UI code: touch double-tap reset suite 50/50 (debug) and release smoke 14/14.
+- Linux 1.1.2 packages: build from this source with `scripts/build-linux.sh`; audio
   capture/playback was not exercised on Linux hardware.
 
 ## Known limitations
