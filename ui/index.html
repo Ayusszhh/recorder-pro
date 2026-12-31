@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en" data-theme="console" data-scheme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Recorder Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app" data-boot="pending">
+    <!-- ============================== SIDEBAR / LIBRARY ============================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sheet-head mobile-only">
+        <span class="sheet-grab" aria-hidden="true"></span>
+        <span class="sheet-title" data-i18n="sheet_library">Library</span>
+        <button class="icon-btn small" id="libClose" aria-label="Close"><span class="icon-slot" id="icoLibClose"></span></button>
+      </div>
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38">
+            <rect x="1" y="1" width="38" height="38" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".35"/>
+            <g fill="var(--accent)">
+              <rect x="9" y="17" width="2.6" height="6" rx="1.3"/>
+              <rect x="13.2" y="13" width="2.6" height="14" rx="1.3"/>
+              <rect x="17.4" y="9.5" width="2.6" height="21" rx="1.3"/>
+              <rect x="21.6" y="12" width="2.6" height="16" rx="1.3"/>
+              <rect x="25.8" y="15" width="2.6" height="10" rx="1.3"/>
+              <rect x="30" y="17.5" width="2.6" height="5" rx="1.3" fill="var(--wave)"/>
+            </g>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">Recorder <span>Pro</span></div>
+          <div class="brand-sub" data-i18n="brand_sub">Offline recorder &amp; waveform editor</div>
+        </div>
+        <div class="brand-badge" id="versionBadge">v1.0.0</div>
+      </header>
+
+      <div class="storage-wrap">
+        <button class="storage-btn" id="storageBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="storage-ico" id="storageIcon"></span>
+          <span class="storage-copy">
+            <span class="storage-name" id="storageName">Music</span>
+            <span class="storage-path" id="storagePath">—</span>
+          </span>
+          <span class="storage-chev" id="storageChev"></span>
+        </button>
+        <div class="popover storage-menu" id="storageMenu" role="listbox" hidden></div>
+      </div>
+
+      <div class="lib-toolbar">
+        <label class="searchbox">
+          <span class="search-ico" id="searchIcon"></span>
+          <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Search recordings" aria-label="Search recordings" />
+          <button type="button" class="search-clear" id="searchClear" hidden aria-label="Clear search"></button>
+        </label>
+        <select id="sortSelect" class="ghost-select" aria-label="Sort recordings"></select>
+        <button class="icon-btn" id="selectModeBtn" aria-pressed="false" title="Select multiple"></button>
+      </div>
+
+      <div class="selection-bar" id="selectionBar" hidden>
+        <span class="selection-count" id="selectionCount">0 selected</span>
+        <div class="selection-actions">
+          <button class="chip-btn" id="selConcat" title="Concatenate"></button>
+          <button class="chip-btn" id="selMerge" title="Merge"></button>
+          <button class="chip-btn" id="selCopy" title="Copy"></button>
+          <button class="chip-btn" id="selCut" title="Cut"></button>
+          <button class="chip-btn danger" id="selDelete" title="Delete"></button>
+          <button class="chip-btn" id="selDone" title="Done"></button>
+        </div>
+      </div>
+
+      <div class="file-list-wrap">
+        <div class="file-list" id="fileList" role="listbox" aria-label="Recordings"></div>
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-art" id="emptyArt"></div>
+          <div class="empty-title" id="emptyTitle">No recordings yet</div>
+          <div class="empty-text" id="emptyText">Press the record button to capture your first take.</div>
+        </div>
+      </div>
+
+      <div class="clipboard-bar" id="clipboardBar" hidden>
+        <span class="clipboard-ico" id="clipboardIcon"></span>
+        <span class="clipboard-copy" id="clipboardText">0 files on clipboard</span>
+        <button class="btn small primary" id="pasteBtn" data-i18n="paste">Paste</button>
+        <button class="icon-btn small" id="clearClipboardBtn" title="Clear clipboard"></button>
+      </div>
+
+      <footer class="sidebar-foot">
+        <button class="foot-btn" id="importBtn"><span id="importIcon"></span><span data-i18n="import_media">Import</span></button>
+        <button class="foot-btn" id="addFolderBtn"><span id="addFolderIcon"></span><span data-i18n="new_folder">New folder</span></button>
+        <button class="foot-btn accent" id="settingsBtn"><span id="settingsIcon"></span><span data-i18n="menu4">Settings</span></button>
+      </footer>
+    </aside>
+
+    <!-- ============================== MAIN DECK ============================== -->
+    <main class="main" id="main">
+      <header class="topbar">
+        <div class="deck-id">
+          <div class="deck-title-row">
+            <h1 class="deck-title" id="deckTitle">Ready to record</h1>
+            <span class="badge" id="deckFormatBadge" hidden>MP3</span>
+          </div>
+          <div class="deck-sub" id="deckSub">—</div>
+        </div>
+        <div class="topbar-actions">
+          <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusPillText">Ready</span></div>
+          <button class="icon-btn" id="btnMeta" title="Metadata" data-requires-file hidden></button>
+          <button class="icon-btn" id="btnMore" title="More actions" data-requires-file hidden></button>
+          <button class="icon-btn mobile-only" id="btnMicMobile" title="Microphone"><span class="icon-slot" id="icoMicMobile"></span></button>
+          <button class="icon-btn mobile-only" id="btnSettingsMobile" title="Settings"><span class="icon-slot" id="icoSetMobile"></span></button>
+        </div>
+      </header>
+
+      <div class="op-banner" id="opBanner" hidden>
+        <div class="op-spinner" id="opSpinner"></div>
+        <div class="op-copy">
+          <div class="op-label" id="opLabel">Converting…</div>
+          <div class="op-track"><div class="op-fill" id="opFill"></div></div>
+        </div>
+        <div class="op-pct" id="opPct">0%</div>
+        <button class="btn small ghost" id="opCancel" data-i18n="cancel">Cancel</button>
+      </div>
+
+      <!-- Waveform card -->
+      <section class="wave-card" id="waveCard" aria-label="Waveform">
+        <div class="wave-meta">
+          <div class="rec-pill" id="recIndicator" hidden><span class="rec-dot"></span><span id="recIndicatorText">REC</span></div>
+          <div class="wave-chips" id="waveChips"></div>
+        </div>
+        <div class="wave-stage" id="waveStage">
+          <canvas id="waveCanvas"></canvas>
+          <div class="wave-hint" id="waveHint" hidden></div>
+          <div class="wave-loading" id="waveLoading" hidden><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="hover-time" id="hoverTime" hidden>00:00.0</div>
+        </div>
+        <div class="overview-row">
+          <div class="overview-label" data-i18n="overview">Overview</div>
+          <canvas id="overviewCanvas"></canvas>
+          <div class="zoom-tag" id="zoomTag">100%</div>
+        </div>
+        <div class="marker-popover" id="markerPopover" hidden></div>
+      </section>
+
+      <!-- Transport deck -->
+      <section class="transport" aria-label="Transport">
+        <div class="transport-side left">
+          <button class="round-btn" id="btnPrevMarker" title="Previous marker"></button>
+          <button class="round-btn wave" id="btnPlayPause" title="Play"></button>
+          <button class="round-btn" id="btnStop" title="Stop"></button>
+          <button class="round-btn" id="btnNextMarker" title="Next marker"></button>
+        </div>
+        <div class="transport-center">
+          <div class="primary-wrap" id="primaryWrap">
+            <span class="primary-ring" aria-hidden="true"></span>
+            <button class="primary-btn" id="btnPrimary" aria-label="Record">
+              <span class="primary-ico" id="primaryIcon"></span>
+            </button>
+          </div>
+          <div class="time-block">
+            <div class="time-main" id="timeMain">00:00.0</div>
+            <div class="time-sub"><span id="timeTotal">00:00.0</span><span class="time-sep">·</span><span id="transportStatus">Ready</span></div>
+          </div>
+        </div>
+        <div class="transport-side right">
+          <div class="meter" id="meter" aria-label="Level meter">
+            <div class="meter-head"><span id="meterLabel" data-i18n="level">Level</span><span id="meterDb">-∞ dB</span></div>
+            <div class="meter-row"><span class="meter-ch">P</span><div class="meter-track"><div class="meter-fill peak" id="meterPeak"></div><div class="meter-peak-hold" id="meterPeakHold"></div></div></div>
+            <div class="meter-row"><span class="meter-ch">RMS</span><div class="meter-track"><div class="meter-fill rms" id="meterRms"></div></div></div>
+            <div class="meter-scale"><span>-60</span><span>-36</span><span>-18</span><span>-6</span><span>0</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact edit mode: all editing tools stay on screen while the waveform shrinks -->
+      <section class="compact-edit" id="compactEdit" hidden aria-label="Editing tools">
+        <div class="compact-edit-head">
+          <span class="compact-edit-title" data-i18n="edit_tools">Edit tools</span>
+          <button class="soft-btn" id="compactEditDone" type="button" data-i18n="done">Done</button>
+        </div>
+        <div class="compact-edit-mount" id="compactEditMount"></div>
+      </section>
+
+      <!-- Option dock -->
+      <section class="dock" id="dock">
+        <div class="dock-tabs" role="tablist">
+          <div class="dock-tabs-scroll">
+            <button class="dock-tab active" data-tab="record" role="tab" aria-selected="true"><span class="tab-ico" data-icon="mic"></span><span data-i18n="tab_record">Record</span></button>
+            <button class="dock-tab" data-tab="play" role="tab" aria-selected="false"><span class="tab-ico" data-icon="play"></span><span data-i18n="tab_play">Play</span></button>
+            <button class="dock-tab" data-tab="tools" role="tab" aria-selected="false"><span class="tab-ico" data-icon="scissors"></span><span data-i18n="tab_tools">Edit</span></button>
+            <button class="dock-tab" data-tab="convert" role="tab" aria-selected="false"><span class="tab-ico" data-icon="convert"></span><span data-i18n="tab_convert">Convert</span></button>
+          </div>
+          <div class="dock-tabs-actions">
+            <button class="soft-btn accent dock-newrec" id="newRecBtn" title="Start recording"><span class="btn-ico" id="newRecIcon" data-icon="record"></span><span class="nb-label" data-i18n="new_recording">New recording</span></button>
+            <button class="icon-btn small dock-collapse" id="dockCollapse" aria-expanded="true" title="Collapse panel"></button>
+            <button class="icon-btn small dock-close mobile-only" id="dockClose" aria-label="Close"><span class="icon-slot" id="icoDockClose"></span></button>
+          </div>
+        </div>
+
+        <div class="dock-body" id="dockBody">
+          <!-- RECORD PANEL -->
+          <div class="tab-panel active" id="panel-record" data-panel="record">
+            <div class="rec-grid">
+              <div class="field">
+                <label for="recFormat" data-i18n="format">Format</label>
+                <select id="recFormat"></select>
+              </div>
+              <div class="field">
+                <label for="recRate" data-i18n="sample_rate">Sample rate</label>
+                <select id="recRate"></select>
+              </div>
+              <div class="field">
+                <label for="recChannels" data-i18n="channels">Channels</label>
+                <select id="recChannels"></select>
+              </div>
+              <div class="field" id="recBitrateField">
+                <label for="recBitrate" data-i18n="bitrate">Bitrate</label>
+                <select id="recBitrate"></select>
+              </div>
+              <div class="field" id="recQualityField">
+                <label for="recQuality" data-i18n="quality">Quality</label>
+                <div class="inline-range"><input type="range" id="recQuality" min="1" max="10" step="1" /><output id="recQualityOut">7</output></div>
+              </div>
+            </div>
+
+            <div class="gain-block">
+              <div class="gain-head">
+                <span class="mini-label" id="gainLabel">Software gain</span>
+                <span class="gain-value" id="gainValue">+0.00 dB</span>
+              </div>
+              <input type="range" id="gainSlider" min="0" max="80" step="1" class="wide-range" />
+              <div class="gain-scale"><span>-20 dB</span><span>0</span><span>+20 dB</span></div>
+            </div>
+
+            <div class="toggle-row" id="recToggles">
+              <button class="toggle-chip" data-key="pref_agc"><span class="chip-dot"></span><span data-i18n="effect_agc">AGC</span></button>
+              <button class="toggle-chip" data-key="effectsns"><span class="chip-dot"></span><span data-i18n="effect_ns">Noise suppressor</span></button>
+              <button class="toggle-chip" data-key="effectsaec"><span class="chip-dot"></span><span data-i18n="effect_aec">Echo canceler</span></button>
+              <button class="toggle-chip" data-key="skipsilencevalue"><span class="chip-dot"></span><span data-i18n="skip_silence">Skip silence</span></button>
+              <button class="toggle-chip" data-key="pref_preview"><span class="chip-dot"></span><span data-i18n="preview">Preview</span></button>
+              <button class="toggle-chip" data-key="pref_auto_convert"><span class="chip-dot"></span><span data-i18n="convert_auto_title">Conversion auto</span></button>
+              <button class="toggle-chip" data-key="pref_fullwakelock"><span class="chip-dot"></span><span data-i18n="wakelock_short">Keep awake</span></button>
+            </div>
+
+            <div class="rec-extras">
+              <div class="skip-grid" id="skipGrid" hidden>
+                <div class="field">
+                  <label for="skipThreshold" data-i18n="threshold">Threshold in dB</label>
+                  <div class="inline-range"><input type="range" id="skipThreshold" min="0" max="120" step="1" /><output id="skipThresholdOut">-15 dB</output></div>
+                </div>
+                <div class="field">
+                  <label for="skipBefore" data-i18n="threshold_before_short">Before (s)</label>
+                  <div class="inline-range"><input type="range" id="skipBefore" min="0" max="10" step="1" /><output id="skipBeforeOut">2</output></div>
+                </div>
+                <div class="field">
+                  <label for="skipAfter" data-i18n="threshold_after_short">After (s)</label>
+                  <div class="inline-range"><input type="range" id="skipAfter" min="0" max="10" step="1" /><output id="skipAfterOut">2</output></div>
+                </div>
+              </div>
+              <div class="extra-row">
+                <button class="soft-btn" id="timeLimitBtn"><span class="btn-ico" data-icon="clock"></span><span id="timeLimitText">No time limit</span></button>
+                <button class="soft-btn" id="backingBtn"><span class="btn-ico" data-icon="music"></span><span id="backingText">Backing track: None</span></button>
+                <button class="soft-btn danger-ghost" id="backingClear" hidden><span class="btn-ico" data-icon="x"></span><span data-i18n="clear">Clear</span></button>
+                <span class="extra-spacer"></span>
+                <button class="soft-btn" id="splitBtn" hidden><span class="btn-ico" data-icon="split"></span><span data-i18n="split">Split</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PLAY PANEL -->
+          <div class="tab-panel" id="panel-play" data-panel="play">
+            <div class="play-top">
+              <div class="gain-block compact">
+                <div class="gain-head">
+                  <span class="mini-label" data-i18n="volume">Volume</span>
+                  <span class="gain-value" id="volumeValue">100%</span>
+                </div>
+                <input type="range" id="volumeSlider" min="0" max="100" step="1" class="wide-range wave-range" />
+              </div>
+              <div class="toggle-row play-toggles">
+                <button class="toggle-chip" data-key="loopvalue"><span class="chip-dot"></span><span data-i18n="loop">Loop on selection</span></button>
+                <button class="toggle-chip" data-key="invertvalue"><span class="chip-dot"></span><span data-i18n="invert">Invert selection</span></button>
+              </div>
+            </div>
+
+            <div class="stretch-block">
+              <div class="stretch-head">
+                <span class="block-title" data-i18n="time_stretching">Time-stretching</span>
+                <button class="link-btn" id="stretchReset"><span class="btn-ico" data-icon="reset"></span><span data-i18n="reset">Reset</span></button>
+              </div>
+              <div class="stretch-grid">
+                <div class="field">
+                  <label for="tempoSlider"><span data-i18n="tempo">Tempo</span> <b id="tempoOut">0%</b></label>
+                  <input type="range" id="tempoSlider" min="-90" max="200" step="1" />
+                </div>
+                <div class="field">
+                  <label for="pitchSlider"><span data-i18n="pitch">Pitch</span> <b id="pitchOut">0 st</b></label>
+                  <input type="range" id="pitchSlider" min="-30" max="30" step="1" />
+                </div>
+                <div class="field">
+                  <label for="rateSlider"><span data-i18n="rate">Playing rate</span> <b id="rateOut">0%</b></label>
+                  <input type="range" id="rateSlider" min="-80" max="200" step="1" />
+                </div>
+                <div class="stretch-side">
+                  <button class="toggle-chip" id="speechToggle"><span class="chip-dot"></span><span data-i18n="speech">Speech</span></button>
+                  <div class="stretch-eta" id="stretchEta">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="markers-block">
+              <div class="markers-head">
+                <span class="block-title" data-i18n="markers">Markers</span>
+                <button class="link-btn" id="addMarkerBtn"><span class="btn-ico" data-icon="add"></span><span data-i18n="add_marker">Add marker</span></button>
+              </div>
+              <div class="marker-list" id="markerList"></div>
+            </div>
+          </div>
+
+          <!-- TOOLS PANEL -->
+          <div class="tab-panel" id="panel-tools" data-panel="tools">
+            <div class="selection-readout">
+              <div class="sel-cell"><span class="mini-label" data-i18n="selection_start">Selection start</span><b id="selStartOut">00:00.0</b></div>
+              <div class="sel-cell"><span class="mini-label" data-i18n="selection_end">Selection end</span><b id="selEndOut">00:00.0</b></div>
+              <div class="sel-cell"><span class="mini-label" data-i18n="selection_length">Length</span><b id="selLenOut">00:00.0</b></div>
+              <div class="sel-nudge">
+                <button class="soft-btn tiny" id="nudgeStartMinus" title="-0.1 s">−0.1</button>
+                <button class="soft-btn tiny" id="nudgeStartPlus" title="+0.1 s">+0.1</button>
+                <button class="soft-btn tiny" id="nudgeEndMinus" title="End -0.1 s">⇤</button>
+                <button class="soft-btn tiny" id="nudgeEndPlus" title="End +0.1 s">⇥</button>
+                <button class="soft-btn tiny" id="clearSelBtn" data-i18n="full_file">Whole file</button>
+              </div>
+            </div>
+            <div class="tool-grid" id="toolGrid">
+              <button class="tool-tile" data-action="crop"><span class="tool-ico" data-icon="crop"></span><span data-i18n="crop">Crop selection</span></button>
+              <button class="tool-tile" data-action="cut"><span class="tool-ico" data-icon="scissors"></span><span data-i18n="cut">Cut selection</span></button>
+              <button class="tool-tile" data-action="fadein"><span class="tool-ico" data-icon="fade-in"></span><span data-i18n="fade_in">Fade in</span></button>
+              <button class="tool-tile" data-action="fadeout"><span class="tool-ico" data-icon="fade-out"></span><span data-i18n="fade_out">Fade out</span></button>
+              <button class="tool-tile" data-action="normalize"><span class="tool-ico" data-icon="normalize"></span><span data-i18n="normalize">Normalize</span></button>
+              <button class="tool-tile" data-action="reverse"><span class="tool-ico" data-icon="reverse"></span><span data-i18n="reverse">Reverse</span></button>
+              <button class="tool-tile" data-action="cleanup"><span class="tool-ico" data-icon="cleanup"></span><span data-i18n="cleanup">Cleanup</span></button>
+              <button class="tool-tile" data-action="silence"><span class="tool-ico" data-icon="silence"></span><span data-i18n="insert_silence">Insert silence</span></button>
+              <button class="tool-tile" data-action="stretch"><span class="tool-ico" data-icon="stretch"></span><span data-i18n="time_stretching">Time-stretching</span></button>
+              <button class="tool-tile" data-action="merge"><span class="tool-ico" data-icon="merge"></span><span data-i18n="merge">Merge</span></button>
+              <button class="tool-tile" data-action="concat"><span class="tool-ico" data-icon="concat"></span><span data-i18n="concat">Concatenate</span></button>
+              <button class="tool-tile" data-action="convert"><span class="tool-ico" data-icon="convert"></span><span data-i18n="convert">Conversion</span></button>
+              <button class="tool-tile" data-action="metadata"><span class="tool-ico" data-icon="tag"></span><span data-i18n="metadata">Metadata</span></button>
+              <button class="tool-tile" data-action="rename"><span class="tool-ico" data-icon="rename"></span><span data-i18n="rename">Rename</span></button>
+              <button class="tool-tile" data-action="ringtone"><span class="tool-ico" data-icon="bell"></span><span data-i18n="ringtone_short">Ringtone copy</span></button>
+              <button class="tool-tile" data-action="share"><span class="tool-ico" data-icon="copy"></span><span data-i18n="copy_path">Copy path</span></button>
+              <button class="tool-tile" data-action="backing"><span class="tool-ico" data-icon="music"></span><span data-i18n="use_backing">Use as backing</span></button>
+              <button class="tool-tile" data-action="reveal"><span class="tool-ico" data-icon="reveal"></span><span data-i18n="show_in_folder">Show in folder</span></button>
+            </div>
+          </div>
+
+          <!-- CONVERT PANEL -->
+          <div class="tab-panel" id="panel-convert" data-panel="convert">
+            <div class="conv-grid">
+              <div class="field span-2">
+                <label for="convFilename" data-i18n="file_new_name">File new name</label>
+                <input id="convFilename" type="text" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label for="convCodec" data-i18n="format">Format</label>
+                <select id="convCodec"></select>
+              </div>
+              <div class="field">
+                <label for="convRate" data-i18n="sample_rate">Sample rate</label>
+                <select id="convRate"></select>
+              </div>
+              <div class="field">
+                <label for="convChannels" data-i18n="channels">Channels</label>
+                <select id="convChannels"></select>
+              </div>
+              <div class="field" id="convBitrateField">
+                <label for="convBitrate" data-i18n="bitrate">Bitrate</label>
+                <select id="convBitrate"></select>
+              </div>
+              <div class="field" id="convQualityField">
+                <label for="convQuality" data-i18n="quality">Quality</label>
+                <div class="inline-range"><input type="range" id="convQuality" min="1" max="10" step="1" /><output id="convQualityOut">7</output></div>
+              </div>
+            </div>
+            <div class="conv-foot">
+              <label class="switch-row inline"><input type="checkbox" id="convDelete" /><span class="switch-ui"></span><span data-i18n="convert_delete_title">Delete converted files</span></label>
+              <span class="conv-note" id="convNote"></span>
+              <button class="btn primary" id="btnConvertGo"><span class="btn-ico" data-icon="convert"></span><span data-i18n="convert">Conversion</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="statusbar">
+        <div class="status-left"><span class="status-led" id="ffmpegLed"></span><span id="statusLeftText">Offline engine ready</span></div>
+        <div class="status-right">
+          <span id="statusDevice"></span>
+          <span class="status-sep">·</span>
+          <span id="statusCpu">CPU 0%</span>
+          <span class="status-sep">·</span>
+          <span class="status-offline" data-i18n="status_offline">100% offline</span>
+        </div>
+      </footer>
+
+      <nav class="mobile-bar" id="mobileBar" aria-label="Quick actions">
+        <button class="mob-btn accent" id="mobNew" title="Start recording"><span class="mob-ico" id="icoMobNew"></span><span data-i18n="mob_new">New</span></button>
+        <button class="mob-btn" id="mobLibrary" title="Library"><span class="mob-ico" id="icoMobLib"></span><span data-i18n="mob_library">Files</span><span class="mob-badge" id="mobLibCount">0</span></button>
+        <button class="mob-btn" id="mobEdit" title="Edit tools" aria-pressed="false"><span class="mob-ico" id="icoMobEdit"></span><span data-i18n="tab_tools">Edit</span></button>
+        <button class="mob-btn" id="mobOptions" title="Options"><span class="mob-ico" id="icoMobOpt"></span><span data-i18n="mob_options">Options</span></button>
+      </nav>
+    </main>
+
+    <!-- compact microphone switcher bottom sheet -->
+    <aside class="mic-sheet" id="micSheet" aria-label="Microphone">
+      <div class="sheet-head">
+        <span class="sheet-grab" aria-hidden="true"></span>
+        <span class="sheet-title" data-i18n="mic_title">Microphone</span>
+        <button class="icon-btn small" id="micClose" aria-label="Close"><span class="icon-slot" id="icoMicClose"></span></button>
+      </div>
+      <div class="mic-current" id="micCurrent"></div>
+      <div class="mic-list" id="micList"></div>
+      <div class="mic-foot">
+        <button class="soft-btn" id="micRescan" type="button"><span class="btn-ico" data-icon="reset"></span><span data-i18n="mic_rescan">Rescan</span></button>
+        <span class="mic-foot-spacer"></span>
+        <button class="btn primary" id="micDone" type="button" data-i18n="done">Done</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- overlays -->
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="sheet-scrim" id="sheetScrim"></div>
+  <div class="context-menu" id="contextMenu" hidden></div>
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true">
+      <header class="modal-head">
+        <div class="modal-title-wrap"><span class="modal-ico" id="modalIcon"></span><h2 id="modalTitle"></h2></div>
+        <button class="icon-btn small" id="modalClose" title="Close"></button>
+      </header>
+      <div class="modal-body" id="modalBody"></div>
+      <footer class="modal-foot" id="modalFoot"></footer>
+    </div>
+  </div>
+  <div class="boot-splash" id="bootSplash">
+    <div class="boot-mark" id="bootMark"></div>
+    <div class="boot-title">Recorder Pro</div>
+    <div class="boot-sub" id="bootSub">Loading offline engine…</div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="icons.js"></script>
+  <script src="core.js"></script>
+  <script src="library.js"></script>
+  <script src="wave.js"></script>
+  <script src="dialogs.js"></script>
+  <script src="metadata.js"></script>
+  <script src="settings.js"></script>
+  <script src="deck.js"></script>
+  <script src="panels.js"></script>
+  <script src="mobile.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

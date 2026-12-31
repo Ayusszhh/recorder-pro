@@ -1,0 +1,25 @@
+# Dependencies
+/node_modules/
+
+# Rust / Tauri build output
+/src-tauri/target/
+/src-tauri/gen/schemas/
+
+# Windows FFmpeg build input: ffmpeg.exe.zip is committed, the extracted copy is not
+/src-tauri/resources/bin/ffmpeg.exe
+
+# Generated Android build outputs and machine-specific files
+/src-tauri/gen/android/.gradle/
+/src-tauri/gen/android/.tauri/
+/src-tauri/gen/android/build/
+/src-tauri/gen/android/app/build/
+/src-tauri/gen/android/buildSrc/build/
+/src-tauri/gen/android/buildSrc/.gradle/
+/src-tauri/gen/android/local.properties
+/src-tauri/gen/android/tauri.settings.gradle
+/src-tauri/gen/android/app/src/main/jniLibs/*/librecpro_lib.so
+
+# Local scratch files
+*.log
+Thumbs.db
+.DS_Store

@@ -1,0 +1,36 @@
+[package]
+name = "recpro"
+version = "1.0.0"
+description = "Recorder Pro - offline field recorder and waveform editor"
+authors = ["Recorder Pro"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "recpro_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+cpal = "0.16"
+chrono = "0.4"
+base64 = "0.22"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rfd = "0.15"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
