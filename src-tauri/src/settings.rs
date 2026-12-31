@@ -108,7 +108,7 @@ pub fn default_settings() -> SettingsMap {
     put("pref_metadata", json!(true));
     put("pref_metadata_artist", json!("Recorder Pro"));
     put("pref_metadata_album", json!("Recorded with Recorder Pro"));
-    put("pref_metadata_comment", json!("Recorded offline with Recorder Pro."));
+    put("pref_metadata_comment", json!("Recorded with Recorder Pro."));
     put("pref_metadata_cover", json!(""));
     put("pref_limit_to_sdcard_new", json!(3));
     put("pref_recording_name_format", json!(0));
@@ -301,6 +301,11 @@ pub fn load_settings(path: &Path, app_data: &Path) -> SettingsMap {
             }
         }
     }
+    // 1.1.0: the old default metadata comment carried a marketing phrase. Profiles that still hold
+    // that untouched default switch to the clean default; user-customised comments are kept.
+    if get_str(&base, "pref_metadata_comment", "") == "Recorded offline with Recorder Pro." {
+        base.insert("pref_metadata_comment".into(), json!("Recorded with Recorder Pro."));
+    }
     let folders = folders_from_settings(&base, app_data);
     let mut folders_value = Vec::new();
     for f in &folders {
@@ -417,6 +422,22 @@ mod tests {
         assert_eq!(normalize_output_stem("take.mp3", "mp3"), "take");
         assert_eq!(normalize_output_stem("take.wav", "mp3"), "take");
         assert_eq!(normalize_output_stem("take.v2", "mp3"), "take.v2");
+    }
+
+    #[test]
+    fn load_settings_migrates_legacy_default_comment() {
+        let dir = std::env::temp_dir().join(format!("recpro_settings_test_{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let path = dir.join("settings.json");
+        fs::write(&path, r#"{"pref_metadata_comment":"Recorded offline with Recorder Pro.","custom_key":1}"#).unwrap();
+        let m = load_settings(&path, &dir);
+        assert_eq!(get_str(&m, "pref_metadata_comment", ""), "Recorded with Recorder Pro.");
+        assert_eq!(m.get("custom_key"), Some(&json!(1)));
+        // A user-customised comment is kept as-is.
+        fs::write(&path, r#"{"pref_metadata_comment":"My studio"}"#).unwrap();
+        let m2 = load_settings(&path, &dir);
+        assert_eq!(get_str(&m2, "pref_metadata_comment", ""), "My studio");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

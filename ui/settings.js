@@ -114,7 +114,7 @@
             <div class="field"><label for="stConvChan">${esc(t('channels'))}</label><select id="stConvChan" data-setting="pref_convert_configuration" data-type="num">${D.channelOptions(conf)}</select></div>
             <div class="field"><label for="stConvBr">${esc(t('bitrate'))}</label><select id="stConvBr" data-setting="pref_convert_bitrate" data-type="num">${D.bitrateOptions(br)}</select></div>
             <div class="field" style="grid-column:span 2"><label for="stConvQ">${esc(t('quality'))} <b id="stConvQOut">${q}</b></label>
-              <div class="inline-range"><input type="range" id="stConvQ" min="1" max="10" step="1" value="${q}" data-setting="pref_convert_quality" data-type="num" /><output>${q} / 10</output></div></div>
+              <div class="inline-range"><input type="range" id="stConvQ" min="1" max="10" step="1" value="${q}" data-default="7" data-setting="pref_convert_quality" data-type="num" /><output>${q} / 10</output></div></div>
           </div>
         </div>`)}`;
   }
@@ -162,17 +162,16 @@
 
   function panelAbout() {
     const boot = S.boot || {};
+    const ver = boot.app_version || '1.1.0';
     return `<div class="about-hero">
         <span class="ah-logo">${icon('waveform', 'lg')}</span>
-        <div><h3>Recorder Pro</h3><p>${esc(t('about_tagline'))} · v${esc(boot.app_version || '1.0.0')}</p></div>
+        <div><h3>Recorder Pro</h3><p>${esc(t('about_tagline'))} · v${esc(ver)}</p></div>
       </div>
-      <div class="callout info"><span class="c-ico">${icon('shield', 'sm')}</span><span>${esc(t('about_offline'))}</span></div>
       <div class="set-group"><div class="set-group-title">${esc(t('set_about'))}</div><div style="padding:4px 13px 10px">
         <div class="about-list">
-          <div class="al-row"><span>${esc(t('about_version'))}</span><span><code>${esc(boot.app_version || '1.0.0')}</code> · First version</span></div>
+          <div class="al-row"><span>${esc(t('about_version'))}</span><span><code>${esc(ver)}</code></span></div>
           <div class="al-row"><span>${esc(t('about_engine'))}</span><span>${esc(t('about_engine_val'))}</span></div>
           <div class="al-row"><span>${esc(t('about_license'))}</span><span>${esc(t('about_license_val'))}</span></div>
-          <div class="al-row"><span>${esc(t('about_privacy'))}</span><span>${esc(t('about_privacy_val'))}</span></div>
           <div class="al-row"><span>${esc(t('about_platform'))}</span><span>${esc(RF.isAndroid ? 'Android · Rust · Tauri 2 · WebView' : t('about_platform_val'))}</span></div>
           <div class="al-row"><span>FFmpeg</span><span><code>${boot.ffmpeg_ok ? (t('ffmpeg_ok') || 'bundled · OK') : (t('ffmpeg_missing') || 'not found')}</code></span></div>
           <div class="al-row"><span>${esc(t('set_folders'))} · data</span><span><code>${esc(boot.app_data || '')}</code></span></div>

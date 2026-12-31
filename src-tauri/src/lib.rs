@@ -1,5 +1,5 @@
-// Recorder Pro - offline field recorder and waveform editor.
-// Rust + Tauri 2 backend. No network, no telemetry, no third-party services.
+// Recorder Pro - field recorder and waveform editor.
+// Rust + Tauri 2 backend.
 // Shared entry point for the Windows desktop build and the Android build.
 
 mod audio;

@@ -77,7 +77,7 @@ cat > "$desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Recorder Pro
-Comment=Offline field recorder and waveform editor
+Comment=Field recorder and waveform editor
 Exec="$wrapper" %U
 Icon=recorder-pro
 Terminal=false

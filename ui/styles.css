@@ -648,6 +648,7 @@ input[type="range"] {
   width: 100%; height: 4px; border-radius: 99px;
   background: linear-gradient(to right, var(--fill-color, var(--accent)) 0 var(--val, 50%), var(--surface-3) var(--val, 50%) 100%);
   outline: none; cursor: pointer; margin: 6px 0;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   --fill-color: var(--accent);
 }
 input[type="range"].wave-range { --fill-color: var(--wave); }
@@ -1007,7 +1008,6 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .status-led { width: 6px; height: 6px; border-radius: 50%; background: var(--wave); box-shadow: 0 0 0 2px var(--wave-ring); flex: none; }
 .status-led.err { background: var(--danger); box-shadow: 0 0 0 2px var(--accent-ring); }
 .status-sep { color: var(--faint); opacity: .6; }
-.status-offline { color: var(--wave); font-weight: 600; }
 
 /* ============================================================ TOASTS */
 .toasts {
@@ -2147,3 +2147,53 @@ html.compact .cleanup-opt { min-height: 54px; }
 .ms-auto-row .d { font-size: 11px; line-height: 1.35; color: var(--muted); }
 .main-storage-option .st-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .storage-option.main-storage-option.has-folder .st-path { color: var(--wave); }
+
+/* ============================================================ SLIDER DOUBLE-TAP RESET FEEDBACK */
+input[type="range"].range-reset::-webkit-slider-thumb { animation: rangeResetPulse 460ms var(--ease-out); }
+@keyframes rangeResetPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 0 var(--wave-ring); }
+  35% { transform: scale(1.22); box-shadow: 0 0 0 1px var(--wave-ring), 0 0 0 7px var(--wave-soft); }
+  100% { transform: scale(1); box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 0 transparent; }
+}
+
+/* ============================================================ DESKTOP MICROPHONE PICKER + SHEET */
+.mic-picker {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; max-width: 196px;
+  padding: 0 8px 0 9px; margin-inline-end: 2px; border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink-2);
+  font-size: 12px; font-weight: 600; flex: none; min-width: 0;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+.mic-picker:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+.mic-picker:active { transform: scale(.97); }
+.mic-picker .icon-slot { display: grid; place-items: center; flex: none; color: var(--wave); }
+.mic-picker .icon-slot svg { width: 16px; height: 16px; }
+.mic-picker-name { min-width: 0; max-width: 124px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mic-picker-chev { flex: none; display: grid; place-items: center; color: var(--muted); }
+.mic-picker-chev svg { width: 14px; height: 14px; }
+.mic-picker.has-custom { border-color: var(--wave-ring); background: var(--wave-soft); color: var(--ink); }
+#btnMicTips { width: 32px; height: 32px; border-radius: 10px; border-color: var(--line); background: var(--surface); color: var(--ink-2); }
+#btnMicTips:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+html.compact .mic-picker, html.compact #btnMicTips { display: none !important; }
+
+body[data-mic-open] .sheet-scrim {
+  display: block; position: fixed; inset: 0; z-index: 80;
+  background: rgba(4, 7, 9, .58); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  animation: fadeIn 180ms ease-out;
+}
+body[data-mic-open] .mic-sheet {
+  display: flex; position: fixed; z-index: 85; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 48px));
+  padding: 14px; background: var(--panel-solid); border: 1px solid var(--line-strong);
+  border-radius: 22px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  flex-direction: column; gap: 10px; color: var(--ink); animation: modalIn 180ms var(--ease-out);
+}
+body[data-mic-open] .mic-sheet .sheet-head { display: flex; align-items: center; gap: 9px; flex: none; }
+body[data-mic-open] .mic-sheet .sheet-grab { display: none; }
+body[data-mic-open] .mic-sheet .sheet-title { flex: 1; font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: .01em; }
+body[data-mic-open] .mic-sheet .sheet-head .icon-btn { width: 34px; height: 34px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
+body[data-mic-open] .mic-sheet .mic-list { max-height: 320px; }
+
+/* microphone-effects info dialog */
+.mic-tips-steps { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.mic-tips-steps li::marker { color: var(--wave); font-weight: 700; }

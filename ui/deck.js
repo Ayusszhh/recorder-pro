@@ -18,7 +18,7 @@
     stop_recording_first: 'Stop recording before doing that.',
     need_file: 'Select a recording first.',
     stretched_short: 'Stretch', limit_short: 'Limit', markers_n: '%d markers', marker_one: '1 marker',
-    status_in: 'In', status_out: 'Out', status_ready: 'Offline engine ready', ffmpeg_missing_msg: 'FFmpeg not found — editing and playback are limited.',
+    status_in: 'In', status_out: 'Out', status_ready: 'Engine ready', ffmpeg_missing_msg: 'FFmpeg not found — editing and playback are limited.',
     bridge_error: 'Cannot reach the Recorder Pro engine.', boot_failed: 'Startup failed', retry: 'Retry',
     op_discard: 'Discarding preview…', op_stretch: 'Rendering stretched audio…',
     rec_starting_toast: 'Starting recorder…', saved_undo: 'Saved',

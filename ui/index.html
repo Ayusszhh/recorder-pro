@@ -32,9 +32,9 @@
         </div>
         <div class="brand-copy">
           <div class="brand-name">Recorder <span>Pro</span></div>
-          <div class="brand-sub" data-i18n="brand_sub">Offline recorder &amp; waveform editor</div>
+          <div class="brand-sub" data-i18n="brand_sub">Recorder &amp; waveform editor</div>
         </div>
-        <div class="brand-badge" id="versionBadge">v1.0.0</div>
+        <div class="brand-badge" id="versionBadge">v1.1.0</div>
       </header>
 
       <div class="storage-wrap">
@@ -106,6 +106,12 @@
         </div>
         <div class="topbar-actions">
           <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusPillText">Ready</span></div>
+          <button class="mic-picker" id="btnMicDesktop" type="button" aria-haspopup="dialog" aria-expanded="false" title="Microphone">
+            <span class="icon-slot" id="icoMicDesktop"></span>
+            <span class="mic-picker-name" id="micPickerName">Microphone</span>
+            <span class="mic-picker-chev" id="icoMicChev"></span>
+          </button>
+          <button class="icon-btn" id="btnMicTips" type="button" aria-haspopup="dialog" hidden><span class="icon-slot" id="icoMicTips"></span></button>
           <button class="icon-btn" id="btnMeta" title="Metadata" data-requires-file hidden></button>
           <button class="icon-btn" id="btnMore" title="More actions" data-requires-file hidden></button>
           <button class="icon-btn mobile-only" id="btnMicMobile" title="Microphone"><span class="icon-slot" id="icoMicMobile"></span></button>
@@ -220,7 +226,7 @@
               </div>
               <div class="field" id="recQualityField">
                 <label for="recQuality" data-i18n="quality">Quality</label>
-                <div class="inline-range"><input type="range" id="recQuality" min="1" max="10" step="1" /><output id="recQualityOut">7</output></div>
+                <div class="inline-range"><input type="range" id="recQuality" min="1" max="10" step="1" data-default="7" /><output id="recQualityOut">7</output></div>
               </div>
             </div>
 
@@ -229,7 +235,7 @@
                 <span class="mini-label" id="gainLabel">Software gain</span>
                 <span class="gain-value" id="gainValue">+0.00 dB</span>
               </div>
-              <input type="range" id="gainSlider" min="0" max="80" step="1" class="wide-range" />
+              <input type="range" id="gainSlider" min="0" max="80" step="1" data-default="40" class="wide-range" />
               <div class="gain-scale"><span>-20 dB</span><span>0</span><span>+20 dB</span></div>
             </div>
 
@@ -247,15 +253,15 @@
               <div class="skip-grid" id="skipGrid" hidden>
                 <div class="field">
                   <label for="skipThreshold" data-i18n="threshold">Threshold in dB</label>
-                  <div class="inline-range"><input type="range" id="skipThreshold" min="0" max="120" step="1" /><output id="skipThresholdOut">-15 dB</output></div>
+                  <div class="inline-range"><input type="range" id="skipThreshold" min="0" max="120" step="1" data-default="105" /><output id="skipThresholdOut">-15 dB</output></div>
                 </div>
                 <div class="field">
                   <label for="skipBefore" data-i18n="threshold_before_short">Before (s)</label>
-                  <div class="inline-range"><input type="range" id="skipBefore" min="0" max="10" step="1" /><output id="skipBeforeOut">2</output></div>
+                  <div class="inline-range"><input type="range" id="skipBefore" min="0" max="10" step="1" data-default="2" /><output id="skipBeforeOut">2</output></div>
                 </div>
                 <div class="field">
                   <label for="skipAfter" data-i18n="threshold_after_short">After (s)</label>
-                  <div class="inline-range"><input type="range" id="skipAfter" min="0" max="10" step="1" /><output id="skipAfterOut">2</output></div>
+                  <div class="inline-range"><input type="range" id="skipAfter" min="0" max="10" step="1" data-default="2" /><output id="skipAfterOut">2</output></div>
                 </div>
               </div>
               <div class="extra-row">
@@ -276,7 +282,7 @@
                   <span class="mini-label" data-i18n="volume">Volume</span>
                   <span class="gain-value" id="volumeValue">100%</span>
                 </div>
-                <input type="range" id="volumeSlider" min="0" max="100" step="1" class="wide-range wave-range" />
+                <input type="range" id="volumeSlider" min="0" max="100" step="1" data-default="100" class="wide-range wave-range" />
               </div>
               <div class="toggle-row play-toggles">
                 <button class="toggle-chip" data-key="loopvalue"><span class="chip-dot"></span><span data-i18n="loop">Loop on selection</span></button>
@@ -292,15 +298,15 @@
               <div class="stretch-grid">
                 <div class="field">
                   <label for="tempoSlider"><span data-i18n="tempo">Tempo</span> <b id="tempoOut">0%</b></label>
-                  <input type="range" id="tempoSlider" min="-90" max="200" step="1" />
+                  <input type="range" id="tempoSlider" min="-90" max="200" step="1" data-default="0" />
                 </div>
                 <div class="field">
                   <label for="pitchSlider"><span data-i18n="pitch">Pitch</span> <b id="pitchOut">0 st</b></label>
-                  <input type="range" id="pitchSlider" min="-30" max="30" step="1" />
+                  <input type="range" id="pitchSlider" min="-30" max="30" step="1" data-default="0" />
                 </div>
                 <div class="field">
                   <label for="rateSlider"><span data-i18n="rate">Playing rate</span> <b id="rateOut">0%</b></label>
-                  <input type="range" id="rateSlider" min="-80" max="200" step="1" />
+                  <input type="range" id="rateSlider" min="-80" max="200" step="1" data-default="0" />
                 </div>
                 <div class="stretch-side">
                   <button class="toggle-chip" id="speechToggle"><span class="chip-dot"></span><span data-i18n="speech">Speech</span></button>
@@ -379,7 +385,7 @@
               </div>
               <div class="field" id="convQualityField">
                 <label for="convQuality" data-i18n="quality">Quality</label>
-                <div class="inline-range"><input type="range" id="convQuality" min="1" max="10" step="1" /><output id="convQualityOut">7</output></div>
+                <div class="inline-range"><input type="range" id="convQuality" min="1" max="10" step="1" data-default="7" /><output id="convQualityOut">7</output></div>
               </div>
             </div>
             <div class="conv-foot">
@@ -392,13 +398,11 @@
       </section>
 
       <footer class="statusbar">
-        <div class="status-left"><span class="status-led" id="ffmpegLed"></span><span id="statusLeftText">Offline engine ready</span></div>
+        <div class="status-left"><span class="status-led" id="ffmpegLed"></span><span id="statusLeftText">Engine ready</span></div>
         <div class="status-right">
           <span id="statusDevice"></span>
           <span class="status-sep">·</span>
           <span id="statusCpu">CPU 0%</span>
-          <span class="status-sep">·</span>
-          <span class="status-offline" data-i18n="status_offline">100% offline</span>
         </div>
       </footer>
 
@@ -411,7 +415,7 @@
     </main>
 
     <!-- compact microphone switcher bottom sheet -->
-    <aside class="mic-sheet" id="micSheet" aria-label="Microphone">
+    <aside class="mic-sheet" id="micSheet" role="dialog" aria-modal="true" aria-label="Microphone">
       <div class="sheet-head">
         <span class="sheet-grab" aria-hidden="true"></span>
         <span class="sheet-title" data-i18n="mic_title">Microphone</span>
@@ -444,7 +448,7 @@
   <div class="boot-splash" id="bootSplash">
     <div class="boot-mark" id="bootMark"></div>
     <div class="boot-title">Recorder Pro</div>
-    <div class="boot-sub" id="bootSub">Loading offline engine…</div>
+    <div class="boot-sub" id="bootSub">Starting…</div>
   </div>
 
   <script src="i18n.js"></script>

@@ -1,10 +1,22 @@
 # Recorder Pro — Linux installation guide
 
-Recorder Pro 1.0.0 is available for **x86_64 Linux** as an AppImage, a Debian/Ubuntu `.deb`, and a
-Fedora/openSUSE `.rpm`. The application is fully offline: no account, no ads, no telemetry.
+Recorder Pro 1.1.0 for **x86_64 Linux** is built from source with `scripts/build-linux.sh`, which
+produces an AppImage, a Debian/Ubuntu `.deb`, and a Fedora/openSUSE `.rpm`.
 
 All paths below are relative to the repository root (the folder containing `README.md`, `scripts/`
 and `dist/`). If you downloaded a ZIP, extract it first and open a terminal in that folder.
+
+## 0. Build the packages
+
+The 1.1.0 Linux bundles are not prebuilt in `dist/`; run the build script once on x86_64 Linux
+(see [README.md](README.md) → **Build → Linux desktop** for the required packages):
+
+```sh
+./scripts/build-linux.sh
+```
+
+It writes `dist/RecorderPro-1.1.0-x86_64.AppImage`, `dist/RecorderPro-1.1.0-x86_64.rpm` and
+`dist/RecorderPro-1.1.0-amd64.deb`. The commands below then work as written.
 
 ## 1. Install FFmpeg
 
@@ -27,7 +39,7 @@ Works on any x86_64 Linux distribution, needs no root and no FUSE. It extracts t
 `~/.local/lib/recorder-pro` and adds a launcher, desktop entry and icon.
 
 ```sh
-chmod +x scripts/install-linux.sh dist/RecorderPro-1.0.0-x86_64.AppImage
+chmod +x scripts/install-linux.sh dist/RecorderPro-1.1.0-x86_64.AppImage
 ./scripts/install-linux.sh
 ```
 
@@ -60,14 +72,14 @@ Uninstall (recordings and settings are kept):
 ### Option B — Standalone AppImage
 
 ```sh
-chmod +x dist/RecorderPro-1.0.0-x86_64.AppImage
-./dist/RecorderPro-1.0.0-x86_64.AppImage
+chmod +x dist/RecorderPro-1.1.0-x86_64.AppImage
+./dist/RecorderPro-1.1.0-x86_64.AppImage
 ```
 
 If running the AppImage fails with a FUSE error (`libfuse2` missing), start it with:
 
 ```sh
-./dist/RecorderPro-1.0.0-x86_64.AppImage --appimage-extract-and-run
+./dist/RecorderPro-1.1.0-x86_64.AppImage --appimage-extract-and-run
 ```
 
 …or use Option A, which extracts the AppImage and needs neither FUSE nor root.
@@ -75,7 +87,7 @@ If running the AppImage fails with a FUSE error (`libfuse2` missing), start it w
 ### Option C — Debian / Ubuntu (`.deb`)
 
 ```sh
-sudo apt install ./dist/RecorderPro-1.0.0-amd64.deb
+sudo apt install ./dist/RecorderPro-1.1.0-amd64.deb
 ```
 
 Launch with `recpro` or **Recorder Pro** in the application menu. Remove with:
@@ -87,15 +99,15 @@ sudo apt remove recorder-pro
 ### Option D — Fedora / openSUSE (`.rpm`)
 
 ```sh
-sudo dnf install ./dist/RecorderPro-1.0.0-x86_64.rpm
+sudo dnf install ./dist/RecorderPro-1.1.0-x86_64.rpm
 # openSUSE:
-sudo zypper install ./dist/RecorderPro-1.0.0-x86_64.rpm
+sudo zypper install ./dist/RecorderPro-1.1.0-x86_64.rpm
 ```
 
 Launch with `recpro` or **Recorder Pro** in the application menu. Remove with
 `sudo dnf remove recorder-pro` (or `sudo zypper remove recorder-pro`).
 
-## 3. Build from source (optional)
+## 3. Build from source (details)
 
 Requirements: x86_64 Linux, Rust stable (`rustup`), Node.js 20+, a C compiler, `pkg-config`, `ffmpeg`,
 and the Tauri Linux libraries:
@@ -130,17 +142,15 @@ downloads and the `LDAI_RUNTIME_FILE` override.
 * **AppImage does not start (FUSE error):** use `--appimage-extract-and-run` (Option B) or the per-user
   installer (Option A).
 * **Scripts are not executable after downloading a ZIP:** run `chmod +x scripts/*.sh`.
-* **x86_64 only:** the prebuilt Linux packages are x86_64. On other architectures, build from source on
-  that machine (requires the Rust target and Tauri/WebKitGTK libraries for that architecture).
+* **x86_64 only:** the Linux packages are x86_64. On other architectures, build from source on that
+  machine (requires the Rust target and Tauri/WebKitGTK libraries for that architecture).
 * **Audio:** Linux audio capture/playback uses ALSA through `cpal`. Make sure your sound server exposes
   ALSA devices; no Linux audio hardware test was performed in the build environment.
 
 ## SHA-256 checksums (Linux packages)
 
-```text
-1E459906E83AEC661C3FBDDB169EDF200DFD22C5280A70DE8FB8B49062D4109A  dist/RecorderPro-1.0.0-x86_64.AppImage
-9A88886AD54511B8D4A49637637811435D1890F0CDBC0B9C12B664DDEECB20B3  dist/RecorderPro-1.0.0-x86_64.rpm
-794E23A22D1069FA0595A9E8A8CA53961802F8909A339B404BA475E43BEEE774  dist/RecorderPro-1.0.0-amd64.deb
-```
+After running `./scripts/build-linux.sh`, record the checksums of the three files in `dist/`:
 
-Verify with `sha256sum -c` after saving the lines above to a file.
+```sh
+sha256sum dist/RecorderPro-1.1.0-x86_64.AppImage dist/RecorderPro-1.1.0-x86_64.rpm dist/RecorderPro-1.1.0-amd64.deb
+```

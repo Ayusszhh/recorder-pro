@@ -7,7 +7,7 @@
 
   /* English fallbacks for UI copy that the original app assembled from layouts/code. */
   const CUSTOM_EN = {
-    brand_sub: 'Offline recorder & waveform editor',
+    brand_sub: 'Recorder & waveform editor',
     tab_record: 'Record', tab_play: 'Play', tab_tools: 'Edit', tab_convert: 'Convert',
     format: 'Format', sample_rate: 'Sample rate', channels: 'Channels', bitrate: 'Bitrate', quality: 'Quality',
     wakelock_short: 'Keep awake', threshold_before_short: 'Before (s)', threshold_after_short: 'After (s)',
@@ -74,6 +74,15 @@
     mic_in_use: 'In use now', mic_pick: 'Choose an input', mic_loading: 'Scanning microphones...', mic_empty: 'No selectable microphones were found. The system default will be used.',
     mic_scan_fail: 'Could not scan microphones: %s', mic_changed: 'Microphone: %s', mic_default_short: 'System default input',
     mic_live_note: 'Recording in progress - the new choice applies to the next take.',
+    mic_tips_btn: 'Microphone tips', mic_tips_title: 'Clearer microphone audio',
+    mic_tips_lead: 'Windows audio enhancements can process the microphone signal before Recorder Pro receives it. For the cleanest, most natural recordings, turn them off for the microphone you use.',
+    mic_tips_step1: 'Open Windows Settings (press Win + I).',
+    mic_tips_step2: 'Go to System > Sound > Input and select your microphone (on some builds: System > Sound > All sound devices).',
+    mic_tips_step3: 'Set Audio enhancements to Off.',
+    mic_tips_step4: 'If that option is not shown: open More sound settings (or Additional device properties for the microphone) > Recording tab > your microphone > Properties > Advanced, then clear Enable audio enhancements and Signal enhancements.',
+    mic_tips_note: 'The effect toggles inside Recorder Pro only affect this app. Windows enhancements are separate and can add noise suppression, echo cancellation or automatic gain.',
+    mic_tips_ok: 'Got it',
+    slider_reset_hint: 'Double-click or double-tap to reset',
     fade_in: 'Fade in', fade_out: 'Fade out', normalize: 'Normalize', reverse: 'Reverse', cleanup: 'Cleanup', insert_silence: 'Insert silence',
     fade_in_hint: 'Gradually raises the volume from silence at the start of the recording.', fade_out_hint: 'Gradually lowers the volume to silence at the end of the recording.',
     fade_length: 'Fade length (seconds)', fade_auto_ph: 'Auto', fade_auto_note: 'Leave empty for automatic length (1.5 s or a quarter of the file, whichever is shorter).',
@@ -102,9 +111,9 @@
     set_keep_awake: 'Prevent sleep while recording', set_keep_awake_desc: 'Keeps the system awake as long as a recording is in progress.', set_compat: 'Hardware sample-rate compatibility', set_compat_desc: 'Original Android option. Desktop capture always negotiates the device mix rate, so this is informational only.',
     set_media_button: 'Headset media button', set_media_button_desc: 'Original Android option for wired headset buttons; not applicable on desktop.',
     set_shortcuts: 'Keyboard shortcuts', set_shortcuts_desc: 'Space plays or pauses (records when idle), R starts or stops recording, Esc stops playback or closes dialogs.',
-    about_tagline: 'Fast offline recorder & waveform editor', about_version: 'Version', about_engine: 'Audio engine', about_engine_val: 'Rust · cpal · FFmpeg', about_license: 'License', about_license_val: 'GPL-3.0', about_privacy: 'Privacy', about_privacy_val: 'No ads, no trackers, no network',
-    about_credit: 'Recorder Pro is a fast, offline field recorder and waveform editor built with Rust, Tauri and cpal. Bundled FFmpeg is a separate GPL executable used for decoding, encoding and filters. No ads, no trackers, no analytics, no billing.',
-    about_offline: '100% offline — no network requests, no telemetry', about_build: 'Build', about_platform: 'Platform', about_platform_val: 'Windows desktop · Tauri 2 + WebView2',
+    about_tagline: 'Fast recorder & waveform editor', about_version: 'Version', about_engine: 'Audio engine', about_engine_val: 'Rust · cpal · FFmpeg', about_license: 'License', about_license_val: 'GPL-3.0',
+    about_credit: 'Recorder Pro is a recorder and waveform editor built with Rust, Tauri and cpal. Bundled FFmpeg is a separate GPL executable used for decoding, encoding and filters.',
+    about_build: 'Build', about_platform: 'Platform', about_platform_val: 'Windows desktop · Tauri 2 + WebView2',
     preview_running: 'Preview', preview_hint: 'Preview mode — nothing is saved. Press stop to discard.',
     split_no_preview: 'Split is only available while recording.',
     sort_saved: 'Sort order saved', settings_saved: 'Settings saved',
@@ -120,11 +129,12 @@
     no_change: 'No stretch applied — export re-encodes the original audio.',
     set_metadata_defaults_hint: 'Empty tag fields fall back to these defaults.',
     ffmpeg_ok: 'bundled · OK', ffmpeg_missing: 'not found', settings_autosave: 'Settings are saved automatically.',
-    backing: 'Backing', track_stopped: 'Stopped', import_media: 'Import', status_offline: '100% offline',
+    backing: 'Backing', track_stopped: 'Stopped', import_media: 'Import',
     cut_files: 'Cut', copy_files: 'Copy'
   };
   RF.CUSTOM_EN = CUSTOM_EN;
   RF.isAndroid = /Android/i.test(navigator.userAgent || '');
+  RF.isWindows = !RF.isAndroid && /Windows/i.test(navigator.userAgent || '');
 
   RF.CODECS = [
     { id: 1, label: 'WAV', ext: 'wav' },

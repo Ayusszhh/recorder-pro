@@ -6,10 +6,10 @@
   const { $, $$, t, icon, toast, esc, invoke } = RF;
 
   Object.assign(RF.CUSTOM_EN, {
-    boot_loading: 'Loading offline engine…', boot_error: 'Could not start the engine.',
+    boot_loading: 'Starting…', boot_error: 'Could not start the engine.',
     recover_found_1: '1 recording was recovered after an unexpected shutdown:', recover_found_n: '%d recordings were recovered after an unexpected shutdown:',
     recover_moved: 'They were rescued from the temporary cache and moved to the private folder.',
-    recover_open_private: 'Open private folder', work_offline: 'Offline'
+    recover_open_private: 'Open private folder'
   });
 
   /* ------------------------------ recovery modal ------------------------------ */
@@ -87,6 +87,7 @@
       const sm = $('#storageMenu'); if (sm && !sm.hidden) { RF.library.setStorageMenu(false); return; }
       const pop = $('#markerPopover'); if (pop && !pop.hidden) { RF.wave.closeMarkerPopover(); return; }
       if (document.body.dataset.sheet) { ev.preventDefault(); RF.mobile.closeSheet(); return; }
+      if (document.body.dataset.micOpen) { ev.preventDefault(); RF.mobile.closeMicDesktop(); return; }
       if (live) { if (st.previewing) { ev.preventDefault(); RF.deck.stopRecording(); } return; }
       if (RF.state.drag) { RF.state.drag = null; return; }
       if (st.playback && (st.playback.playing || (st.playback.position_ms || 0) > 0)) { ev.preventDefault(); RF.deck.stopPlayback(); return; }
@@ -94,6 +95,7 @@
       return;
     }
     if (S.modalOpen || isTyping(document.activeElement)) return;
+    if (document.body.dataset.micOpen) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
 
     switch (ev.key) {

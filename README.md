@@ -1,13 +1,30 @@
 # Recorder Pro
 
-**Version 1.0.0 — First version**
+**Version 1.1.0**
 
-Fast, fully offline field recorder and waveform editor for **Windows desktop**, **Linux desktop** and
-**Android**, built with **Rust + Tauri 2**. No ads, no trackers, no analytics, no billing and no
-network requests.
+Field recorder and waveform editor for **Windows desktop**, **Linux desktop** and **Android**, built
+with **Rust + Tauri 2**.
 
-> **Linux desktop users:** see **[LINUX_INSTALL.md](LINUX_INSTALL.md)** for the step-by-step Linux
+> **Linux desktop users:** see **[LINUX_INSTALL.md](LINUX_INSTALL.md)** for the build and
 > installation guide (per-user installer, AppImage, DEB, RPM) and troubleshooting.
+
+---
+
+## What's new in 1.1.0
+
+* **Double-click / double-tap resets sliders.** Every slider â€” Record (quality, gain, skip silence),
+  Play (volume, tempo, pitch, playing rate), Convert (quality), Settings (conversion quality) and the
+  Convert / Time-stretching dialogs â€” resets to its default value when double-clicked on desktop or
+  double-tapped on touch screens. Dragging a slider never triggers a reset, and the reset fires the
+  normal `input` / `change` events so labels, previews and saved settings follow immediately.
+* **Desktop microphone switcher.** A microphone picker in the top bar lists the system default and
+  every input the OS reports, with Rescan, the active input badge, the saved selection and persistence
+  across restarts (the same picker data the compact sheet already used).
+* **Windows microphone tips.** On Windows desktop an **(i)** button next to the microphone picker
+  explains how to open Windows Settings and turn off audio enhancements so recordings stay clean.
+* **Copy cleanup.** Removed marketing badges from the UI, About panel, package metadata and
+  documentation; functional names (the Android `Private` folder, private-storage settings and
+  warnings) are unchanged.
 
 ---
 
@@ -15,9 +32,9 @@ network requests.
 
 | Layer | Technology |
 | --- | --- |
-| Core engine | Rust (edition 2021) — `recpro_lib` |
-| Audio I/O | cpal 0.16 — WASAPI on Windows, ALSA on Linux, AAudio on Android |
-| Codecs / filters / tags | FFmpeg executable (GPL) driven by the Rust engine — bundled on Windows/Android, system `ffmpeg` on Linux |
+| Core engine | Rust (edition 2021) â€” `recpro_lib` |
+| Audio I/O | cpal 0.16 â€” WASAPI on Windows, ALSA on Linux, AAudio on Android |
+| Codecs / filters / tags | FFmpeg executable (GPL) driven by the Rust engine â€” bundled on Windows/Android, system `ffmpeg` on Linux |
 | Shell | Tauri 2 (WebView2 on Windows, WebKitGTK on Linux, Android WebView on Android) |
 | UI | Dependency-free HTML / CSS / JavaScript (no bundler) |
 | Languages | 21 interface languages, including RTL layout for Arabic and Persian |
@@ -30,50 +47,54 @@ network requests.
 
   | Format | Codec | Lossless | Options |
   | --- | --- | --- | --- |
-  | WAV | PCM 16-bit | yes | — (direct file when rate/channels match the device) |
-  | MP3 | LAME (`libmp3lame`) | no | bitrate 24–320 kbps |
-  | OGG Vorbis | `libvorbis` | no | quality 1–10 |
-  | WMA | WMA v2 (`wmav2`) | no | bitrate 24–320 kbps |
-  | FLAC | `flac` | yes | — |
-  | OPUS | `libopus` | no | bitrate 24–320 kbps (mono capped at 256 kbps) |
-  | M4A (AAC) | native `aac` (AAC-LC) | no | bitrate 24–320 kbps |
+  | WAV | PCM 16-bit | yes | â€” (direct file when rate/channels match the device) |
+  | MP3 | LAME (`libmp3lame`) | no | bitrate 24â€“320 kbps |
+  | OGG Vorbis | `libvorbis` | no | quality 1â€“10 |
+  | WMA | WMA v2 (`wmav2`) | no | bitrate 24â€“320 kbps |
+  | FLAC | `flac` | yes | â€” |
+  | OPUS | `libopus` | no | bitrate 24â€“320 kbps (mono capped at 256 kbps) |
+  | M4A (AAC) | native `aac` (AAC-LC) | no | bitrate 24â€“320 kbps |
 
-* **Channels:** Mono, Stereo, Mono ×2 (dual mono; encoded as two identical channels).
+* **Channels:** Mono, Stereo, Mono Ã—2 (dual mono; encoded as two identical channels).
 * **Format edge cases handled explicitly:**
   * Opus only supports 8 / 12 / 16 / 24 / 48 kHz. Other requested rates are mapped to the nearest
-    supported rate (8, 11.025, 12 kHz → 12 kHz where needed; 22.05 kHz → 24 kHz; 32 / 44.1 / 48 kHz
-    → 48 kHz). `.opus` files always report 48000 Hz on decode, as required by Opus.
+    supported rate (8, 11.025, 12 kHz â†’ 12 kHz where needed; 22.05 kHz â†’ 24 kHz; 32 / 44.1 / 48 kHz
+    â†’ 48 kHz). `.opus` files always report 48000 Hz on decode, as required by Opus.
   * Opus mono is clamped to 256 kbps, the codec's per-channel maximum; stereo accepts 320 kbps.
   * MP3 at 8 / 11.025 / 12 kHz uses valid MPEG-2.5 bitrates (LAME encodes e.g. a 128 kbps request as
     64 kbps at those rates).
   * OGG Vorbis tags are written during the initial encode, never by stream-copy remuxing. Very short
     Vorbis files whose remux would wrap the Ogg granule position are automatically re-encoded when
     editing metadata; the duration stays correct.
-* **Capture processing:** software gain (-20…+20 dB), AGC approximation, noise suppressor
+* **Capture processing:** software gain (-20â€¦+20 dB), AGC approximation, noise suppressor
   approximation (80 Hz high-pass + STFT gate), echo canceler approximation (NLMS), skip silence
   (threshold, pre-roll, post-roll), preview mode (temp WAV, discarded on stop), time limit,
   backing track playback, keep-awake lock.
 * **Transport:** pause/resume, split while recording, paused-recording overwrite (pause, tap or drag
-  the live waveform to trim from that point, then resume — the old tail is overwritten), time-limit
+  the live waveform to trim from that point, then resume â€” the old tail is overwritten), time-limit
   auto-stop, auto-convert after recording (optional delete of original after verification).
-* **Microphone switcher:** the compact top-bar microphone button opens a bottom sheet listing the
-  system default plus every input the OS reports (Rescan refreshes the list). The choice is saved as
-  `pref_input_device`; the active input carries the row check and the button shows a small dot when a
-  custom input is selected. A recording in progress keeps the input it started with — the sheet's
-  "In use now" badge and note say that a new choice applies to the next take — and every new take
-  starts on the saved input. If that device disappears, the engine falls back to the system default and
-  the status text follows the real input again after stop.
-* **Android main storage (shared folder):** Settings › Storage (also reachable from the Files folder
-  menu) → **Choose folder…** opens the system folder picker (Storage Access Framework). The chosen
+* **Microphone switcher:** on desktop, the microphone picker in the top bar (`#btnMicDesktop`) opens
+  a centered picker overlay; on compact layouts the microphone button opens the bottom sheet. Both
+  list the system default plus every input the OS reports (Rescan refreshes the list) and share the
+  same state. The choice is saved as `pref_input_device`; the active input carries the row check and
+  the button shows a small dot when a custom input is selected. A recording in progress keeps the
+  input it started with â€” the "In use now" badge and note say that a new choice applies to the next
+  take â€” and every new take starts on the saved input. If that device disappears, the engine falls
+  back to the system default and the status text follows the real input again after stop.
+* **Windows microphone tips:** on Windows desktop only, an **(i)** button next to the picker opens a
+  short guide (Win + I â†’ System â†’ Sound â†’ Input â†’ Audio enhancements) for disabling Windows audio
+  processing that would otherwise color the recording.
+* **Android main storage (shared folder):** Settings â€º Storage (also reachable from the Files folder
+  menu) â†’ **Choose folderâ€¦** opens the system folder picker (Storage Access Framework). The chosen
   folder is kept with a persisted read/write grant. With **Save new recordings to main storage** on
-  (the default), every finished recording — after auto-convert when enabled — is copied into that
-  folder as a plain file any player or file manager can open. **Change folder…** releases the old
+  (the default), every finished recording â€” after auto-convert when enabled â€” is copied into that
+  folder as a plain file any player or file manager can open. **Change folderâ€¦** releases the old
   grant and picks a new folder, **Stop using** clears the setting and its grant, **Copy all
   recordings to main storage** copies the library folder (already-copied files are skipped, not
   duplicated), and each file menu has **Save to main storage**. The app library keeps its private
   working copy for playback and editing.
-* **Open with… (Android):** the file context menu and the last Edit tool tile (where desktop builds
-  show "Show in folder") open the recording in another installed app (music player, file manager…)
+* **Open withâ€¦ (Android):** the file context menu and the last Edit tool tile (where desktop builds
+  show "Show in folder") open the recording in another installed app (music player, file managerâ€¦)
   through the app's FileProvider, an `ACTION_VIEW` intent with a read grant and the system chooser.
   In-app playback is paused first.
 * **Tags:** default artist/album/comment and optional cover art, written with FFmpeg each time a
@@ -83,11 +104,11 @@ network requests.
 ### Playback and time-stretching
 
 * Files are decoded by FFmpeg to f32 stereo at 44.1 kHz and played through cpal with accurate seek,
-  selection playback, loop-on-selection, invert-selection, 0–100 % volume and live time-stretching.
+  selection playback, loop-on-selection, invert-selection, 0â€“100 % volume and live time-stretching.
 * Tempo, pitch, playing rate and speech mode use SoundTouch-style ratios:
   `tempoRatio = (1 + tempo/100) * (1 + rate/100)`, `pitchRatio = 2^(pitch/12) * (1 + rate/100)`,
   duration factor `1 / tempoRatio`.
-  * Windows: FFmpeg Rubber Band filter (`rubberband=tempo=…:pitch=…[:formant=preserved]`).
+  * Windows: FFmpeg Rubber Band filter (`rubberband=tempo=â€¦:pitch=â€¦[:formant=preserved]`).
   * Android: the bundled FFmpeg has no Rubber Band, so the engine uses `asetrate` + `aresample` +
     chained `atempo` stages with the same ratios.
 
@@ -99,16 +120,16 @@ network requests.
   crop selection, cut selection, merge (mix, auto-limited), concatenate (ordered join), time-stretch
   export, rename, delete, copy/cut/paste clipboard, metadata tags + cover art, ringtone copy
   (MP3 44.1 kHz mono 192 kbps into `<current folder>/Ringtones`), and six whole-file / insert tools:
-  * **Fade in / Fade out** — FFmpeg `afade`; the length is entered in seconds or left empty for
-    automatic length (1.5 s or a quarter of the file, whichever is shorter), clamped to 20 ms–file
+  * **Fade in / Fade out** â€” FFmpeg `afade`; the length is entered in seconds or left empty for
+    automatic length (1.5 s or a quarter of the file, whichever is shorter), clamped to 20 msâ€“file
     length.
-  * **Normalize** — measures the peak (`volumedetect`) and lifts it to −1 dBFS, capped at ±40 dB;
-    silent files (peak ≤ −90 dB) are rejected with a clear message.
-  * **Reverse** — `areverse`; markers are mirrored (`time = duration − time`) and re-sorted.
-  * **Insert silence** — inserts 10 ms–1 h of silence (`anullsrc`, resampled to the file's rate and
+  * **Normalize** â€” measures the peak (`volumedetect`) and lifts it to âˆ’1 dBFS, capped at Â±40 dB;
+    silent files (peak â‰¤ âˆ’90 dB) are rejected with a clear message.
+  * **Reverse** â€” `areverse`; markers are mirrored (`time = duration âˆ’ time`) and re-sorted.
+  * **Insert silence** â€” inserts 10 msâ€“1 h of silence (`anullsrc`, resampled to the file's rate and
     channel layout) at the current cursor position; markers at or after the cursor shift by the
     inserted length.
-  * **Cleanup** — four presets built from high-pass + FFT denoise (`afftdn`): Light, Default, Strong
+  * **Cleanup** â€” four presets built from high-pass + FFT denoise (`afftdn`): Light, Default, Strong
     and Voice (adds a 3 kHz presence EQ and gentle compression, with no makeup gain so the noise floor
     stays down).
   * These tools write an explicit copy (`<name>_fadein`, `_fadeout`, `_normalize`, `_reverse`,
@@ -124,18 +145,27 @@ network requests.
 
 * Field-recorder console: library sidebar + waveform deck + transport + dock panels
   (Record / Play / Edit / Convert).
+* **Desktop top bar:** status chip, a **microphone picker** showing the current input name (centered
+  picker overlay, closes on Esc, scrim click or Done) and, on Windows, the microphone **(i)** tips
+  button. Both are hidden in compact layouts.
+* **Sliders reset on double-click / double-tap:** all range inputs carry `data-default`; a global
+  delegated handler in `dialogs.js` (`D.initRangeDoubleTap`, `D.resetRange`) detects two stationary
+  taps within 400 ms / 12 px slop / 26 px distance, applies a small ghost-tap tolerance when a label
+  change shifts the track, and dispatches `input` + `change` so every existing listener runs. A
+  `dblclick` fallback covers synthetic clicks. Right-click, drags, disabled sliders and other
+  controls never reset.
 * Canvas waveform with played/unplayed coloring, time grid, selection handles and drag-move,
   loop/invert overlay, markers (double-click to add, drag, label, nudge, delete), hover time, zoom
-  (wheel / Ctrl-wheel, 100 %–30000 %), pan (Shift-wheel or drag in overview) and overview mini-map.
+  (wheel / Ctrl-wheel, 100 %â€“30000 %), pan (Shift-wheel or drag in overview) and overview mini-map.
 * **High-refresh rendering:** the animation loop and live waveform run on every
-  `requestAnimationFrame` (no 33 ms throttle). The live view uses a fixed 9–18 s window that scrolls
+  `requestAnimationFrame` (no 33 ms throttle). The live view uses a fixed 9â€“18 s window that scrolls
   once full and receives incremental peaks from the engine every ~20 ms (`get_live_frame` with a
   generation counter). File waveforms, selection layers and the overview are cached offscreen and
   composited per frame.
 * **Flat, expressive controls:** solid tonal squircle transport button, flat theme-aware buttons
   with state-layer hovers (no gradients), spring press feedback and compositor-only motion.
 * **8 themes:** Console (dark), Studio (light), Midnight, Ember, Forest, Orchid, Paper (light), Ice
-  (light), chosen from a visual grid in Settings → Interface (`pref_theme` 1–8). All palettes define
+  (light), chosen from a visual grid in Settings â†’ Interface (`pref_theme` 1â€“8). All palettes define
   explicit waveform-button contrast (`--wave-ink`).
 * **Compact mode** for phones and portrait tablets (and short landscape phones), toggled by
   `ui/mobile.js` using `(max-width: 900px) and (orientation: portrait), (max-width: 1000px) and
@@ -143,22 +173,23 @@ network requests.
   * Slim top bar with title, format/rate summary, and 40 px squircles on the top-right: the
     **microphone switcher** (dot marks a custom input) and Settings. The waveform deck fills the screen.
   * One compact transport (primary record/play, time, play/pause, stop) and a bottom bar
-    (New · Files · Edit · Options). Files opens the library sheet with its file-count badge; Options
+    (New Â· Files Â· Edit Â· Options). Files opens the library sheet with its file-count badge; Options
     opens Record/Play/Edit/Convert panels as bottom sheets.
-  * **Microphone sheet:** system default plus named inputs, selected check, "In use now" badge on the
-    live input, Rescan, and Done; while recording it notes that a new choice applies to the next take.
-  * **Permanent edit mode (Edit):** the waveform shrinks to 140–180 px (160–230 px on ≥640 px
-    tablets) and the full editing panel — selection readout, nudge row and 18 tool tiles including
-    Fade in, Fade out, Normalize, Reverse, Cleanup and Insert silence — stays on screen below it, in a
-    3-column grid on phones (4 columns on ≥640 px); on Android the desktop-only Show in folder tile
-    becomes **Open with…**. Done restores the normal compact view.
+  * **Microphone sheet (compact):** system default plus named inputs, selected check, "In use now"
+    badge on the live input, Rescan, and Done; while recording it notes that a new choice applies to
+    the next take.
+  * **Permanent edit mode (Edit):** the waveform shrinks to 140â€“180 px (160â€“230 px on â‰¥640 px
+    tablets) and the full editing panel â€” selection readout, nudge row and 18 tool tiles including
+    Fade in, Fade out, Normalize, Reverse, Cleanup and Insert silence â€” stays on screen below it, in a
+    3-column grid on phones (4 columns on â‰¥640 px); on Android the desktop-only Show in folder tile
+    becomes **Open withâ€¦**. Done restores the normal compact view.
   * Toasts center below the top bar and clamp to the viewport width.
 * **Android system bars:** Android 15+ draws apps edge-to-edge. `MainActivity` forwards real
   status-bar, navigation-bar and cutout insets to the page as `--safe-top/right/bottom/left` CSS
   variables (falling back to `env(safe-area-inset-*)` elsewhere), so headers, toasts, sheets and
   bottom buttons never sit under the clock, battery icons or gesture pill.
 * Keyboard shortcuts: `Space` play/pause (or pause/resume recording; starts recording when idle),
-  `R` start/stop recording, `S` split while recording, `M` marker at playhead, `←/→` seek ∓/±1 s
+  `R` start/stop recording, `S` split while recording, `M` marker at playhead, `â†/â†’` seek âˆ“/Â±1 s
   (`Shift` 5 s), `Home/End`, `Delete` selected files, `Esc` close dialog / stop.
 
 ---
@@ -176,12 +207,12 @@ network requests.
 | Keep awake | `SetThreadExecutionState` | `PARTIAL_WAKE_LOCK` (`WAKE_LOCK` permission) while recording |
 | CPU meter | `GetSystemTimes` | shows 0 % (not available) |
 | Clipboard "Copy path" | Win32 clipboard | `ClipboardManager` via JNI |
-| "Open with…" | — (in-app playback only) | `FileProvider` content URI + `ACTION_VIEW` system chooser, so any installed player or file manager can open the recording |
-| "Show in folder" | Explorer `/select` | not available; the same Edit tool tile becomes "Open with…" |
+| "Open withâ€¦" | â€” (in-app playback only) | `FileProvider` content URI + `ACTION_VIEW` system chooser, so any installed player or file manager can open the recording |
+| "Show in folder" | Explorer `/select` | not available; the same Edit tool tile becomes "Open withâ€¦" |
 | Import / custom folders / cover picker / backing-track picker | OS dialogs (`rfd`) | not available (hidden or clear message); backing track can be set from the selected library file, covers can be removed/kept, and files placed into the app folders are listed automatically |
 | Microphone permission | OS privacy setting | `MainActivity` shows the system `RECORD_AUDIO` dialog on first launch; pressing record without the grant shows a message and re-requests it |
-| Volume | 0–100 % software gain in the playback engine | same |
-| Network permission | none used | `INTERNET` is declared by the Tauri Android template because the WebView loads the bundled UI from `http://tauri.localhost`; the app makes no network requests |
+| Volume | 0â€“100 % software gain in the playback engine | same |
+| Network permission | not declared | `INTERNET` is declared by the Tauri Android template because the WebView loads the bundled UI from `http://tauri.localhost`; the Rust engine only records, plays and processes local files |
 
 `RECORD_AUDIO` and `WAKE_LOCK` are declared in
 `src-tauri/gen/android/app/src/main/AndroidManifest.xml`. `minSdk` is 26 (AAudio requirement),
@@ -230,7 +261,7 @@ Android implementation notes:
 ```
 recorder-pro/                     repository root (Tauri app; local working folder was recforge/)
   README.md, LINUX_INSTALL.md     overview, build/verification notes and Linux installation guide
-  package.json                    Tauri CLI scripts (dev / build / android), version 1.0.0
+  package.json                    Tauri CLI scripts (dev / build / android), version 1.1.0
   ui/
     index.html, styles.css        app shell, tokens, 8 themes, safe-area variables, compact mode
     icons.js                      SVG icon set + morphing transport icon
@@ -239,7 +270,8 @@ recorder-pro/                     repository root (Tauri app; local working fold
     library.js                    folders, file list, selection, clipboard, context menu, file ops
     wave.js                       waveform/overview canvas, cached layers, overwrite scrub, markers
     dialogs.js                    rename, convert, order (merge/concat), stretch export, time limit, backing,
-                                  seconds prompt, fade, insert-silence and cleanup-preset dialogs
+                                  seconds prompt, fade, insert-silence, cleanup-preset and mic-tips dialogs;
+                                  slider double-tap reset handler (initRangeDoubleTap / resetRange)
     metadata.js                   tag/cover editor
     settings.js                   settings modal (6 tabs + theme grid + About)
     deck.js                       file loading, transport state machine, live-frame feed, overwrite, recording, playback
@@ -248,17 +280,17 @@ recorder-pro/                     repository root (Tauri app; local working fold
     panels.js                     Record / Play / Edit / Convert dock bindings
     app.js                        boot, recovery dialog, shortcuts, error handling
   src-tauri/
-    Cargo.toml                    package `recpro` → `recpro_lib` (staticlib/cdylib/rlib) + `recpro.exe`
+    Cargo.toml                    package `recpro` â†’ `recpro_lib` (staticlib/cdylib/rlib) + `recpro.exe`
     src/lib.rs                    shared entry point (desktop + mobile entry point)
     src/main.rs                   Windows entry point
     src/android.rs                JNI helpers (native lib dir, mic permission, clipboard, wake lock)
     src/commands.rs               AppState + Tauri commands (bootstrap, files, playback, recording,
-                                  live frame, overwrite, markers, metadata…)
+                                  live frame, overwrite, markers, metadataâ€¦)
     src/edit_cmds.rs              convert/edit/ringtone/rename/delete/paste/import/share/reveal
     src/ops.rs, ffmpeg.rs         FFmpeg arguments, probing, tags, peaks, stretch filters, OGG handling
     src/audio.rs                  cpal recorder (gain/AGC/NS/AEC/skip-silence/overwrite) + playback + live peaks
     src/settings.rs               defaults, folders, name formats, stretch ratios
-    tauri.conf.json               productName Recorder Pro, version 1.0.0, identifier studio.recpro.desktop
+    tauri.conf.json               productName Recorder Pro, version 1.1.0, identifier studio.recpro.desktop
     tauri.android.conf.json       Android overrides (no desktop ffmpeg resource, minSdk 26)
     tauri.linux.conf.json         Linux overrides (deb/rpm/AppImage bundles, no Windows ffmpeg resource, ffmpeg dependency)
     gen/android/                  Gradle/Kotlin project
@@ -267,7 +299,7 @@ recorder-pro/                     repository root (Tauri app; local working fold
       app/src/main/jniLibs/       libffmpeg.so + libc++_shared.so per ABI (arm64-v8a, x86_64)
   scripts/build-linux.sh          build deb/rpm/AppImage from source and copy them to dist/
   scripts/install-linux.sh        universal per-user Linux installer / uninstaller (AppImage based)
-  dist/                           RecorderPro-1.0.0 installers (Windows, Android, Linux)
+  dist/                           RecorderPro-1.1.0 installers (Windows, Android); Linux bundles built by scripts/build-linux.sh
 ```
 
 Local verification scripts (`_analysis/` in the development workspace) and build caches are not part
@@ -317,15 +349,19 @@ Install / run options:
   It extracts the AppImage to `~/.local/lib/recorder-pro` (no FUSE needed) and keeps recordings and
   user data untouched on uninstall.
 * **Standalone AppImage:**
-  `chmod +x dist/RecorderPro-1.0.0-x86_64.AppImage && ./dist/RecorderPro-1.0.0-x86_64.AppImage`
+  `chmod +x dist/RecorderPro-1.1.0-x86_64.AppImage && ./dist/RecorderPro-1.1.0-x86_64.AppImage`
   (use `--appimage-extract-and-run` if FUSE/libfuse2 is unavailable).
-* **Fedora / openSUSE:** `sudo dnf install ./dist/RecorderPro-1.0.0-x86_64.rpm` (or `sudo zypper install ./dist/...`).
-* **Debian / Ubuntu:** `sudo apt install ./dist/RecorderPro-1.0.0-amd64.deb`.
+* **Fedora / openSUSE:** `sudo dnf install ./dist/RecorderPro-1.1.0-x86_64.rpm` (or `sudo zypper install ./dist/...`).
+* **Debian / Ubuntu:** `sudo apt install ./dist/RecorderPro-1.1.0-amd64.deb`.
+
+The 1.1.0 Linux bundles share the same UI/Rust sources as the Windows and Android 1.1.0 builds; run
+`./scripts/build-linux.sh` on an x86_64 Linux machine to produce them in `dist/` (no Linux build
+environment was available for this round, so they are not pre-committed).
 
 Linux uses the system `ffmpeg` from `PATH` (the deb/rpm packages declare the dependency; install it
-for the AppImage/installer too). Audio uses ALSA via `cpal`. The Linux release builds, the AppImage
-and the per-user install/uninstall flow were verified in the Linux build environment; audio
-capture/playback was not exercised on Linux audio hardware there.
+for the AppImage/installer too). Audio uses ALSA via `cpal`. The per-user installer extracts the
+AppImage and needs no FUSE or root; audio capture/playback has not been exercised on Linux audio
+hardware.
 
 ### Windows desktop
 
@@ -389,15 +425,15 @@ Notes:
   * `AndroidManifest.xml`: `RECORD_AUDIO`, `WAKE_LOCK`, optional microphone feature, and the
     `androidx.core.content.FileProvider` (`${applicationId}.fileprovider`) with
     `res/xml/file_paths.xml` (external/cache paths plus `<root-path>` for the app data folder used by
-    "Open with…").
+    "Open withâ€¦").
   * `MainActivity.kt`: runtime microphone permission on the UI thread, JNI activity hooks, emulator
     software WebView layer, system-bar inset forwarding, SAF main-storage picker/copy helpers
     (`pickMainStorageFolder`, `saveFileToTree`, `releaseTreePermission`) and `openFileWith`.
 * Native libraries under `app/src/main/jniLibs/<abi>/`:
-  * `libffmpeg.so` — FFmpeg 9.1 executable for Android from Tyrrrz/FFmpegBin
-    (`ffmpeg-android-arm64.zip` → `arm64-v8a`, `ffmpeg-android-x64.zip` → `x86_64`), renamed to
+  * `libffmpeg.so` â€” FFmpeg 9.1 executable for Android from Tyrrrz/FFmpegBin
+    (`ffmpeg-android-arm64.zip` â†’ `arm64-v8a`, `ffmpeg-android-x64.zip` â†’ `x86_64`), renamed to
     `lib*.so` so Android packages it as a native library;
-  * `libc++_shared.so` — from the NDK
+  * `libc++_shared.so` â€” from the NDK
     (`toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/lib/<triple>/libc++_shared.so`).
   * Those four prebuilt `.so` files (46/55 MB `libffmpeg.so` and 1.5/1.7 MB `libc++_shared.so`) are
     committed to this repository; `app/.gitignore` ignores `jniLibs/**/*.so` for the generated
@@ -415,18 +451,21 @@ Notes:
 
 ---
 
+
 ## Built artifacts (committed in `dist/`)
 
-All six release files are committed under `dist/`:
+1.1.0 release files are committed under `dist/`:
 
 | Artifact | Path | Size | SHA-256 |
 | --- | --- | --- | --- |
-| Windows installer (NSIS, x64) | `dist/RecorderPro-1.0.0-x64-setup.exe` | 45.09 MiB | `5C426363C3DA5416308FE8E1BFE59F4D66C1FC7B5665A115EF0A3D4B0AE797AF` |
-| Android release APK, arm64 (phones/tablets) | `dist/RecorderPro-1.0.0-arm64.apk` | 25.45 MiB | `820D6977B9000783B8AC3B165B404E8BF14DBEC7D6ADDD6AD695BB9C6C845472` |
-| Android release APK, x86_64 (emulators) | `dist/RecorderPro-1.0.0-x86_64.apk` | 26.45 MiB | `2C88214E025C479DDC48F7334B33354ED8E0C95D44009C59E07ECC6CAF1EE4B0` |
-| Linux AppImage, x86_64 (universal) | `dist/RecorderPro-1.0.0-x86_64.AppImage` | 97.86 MiB | `1E459906E83AEC661C3FBDDB169EDF200DFD22C5280A70DE8FB8B49062D4109A` |
-| Linux RPM, x86_64 | `dist/RecorderPro-1.0.0-x86_64.rpm` | 2.52 MiB | `9A88886AD54511B8D4A49637637811435D1890F0CDBC0B9C12B664DDEECB20B3` |
-| Linux DEB, amd64 | `dist/RecorderPro-1.0.0-amd64.deb` | 2.51 MiB | `794E23A22D1069FA0595A9E8A8CA53961802F8909A339B404BA475E43BEEE774` |
+| Windows installer (NSIS, x64) | `dist/RecorderPro-1.1.0-x64-setup.exe` | 45.11 MiB | `46B9E7669BA0A4158006B8639944241FB9552BC479B1E17F5759BCCDBBBB74ED` |
+| Android release APK, arm64 (phones/tablets) | `dist/RecorderPro-1.1.0-arm64.apk` | 25.46 MiB | `315F64917DC0277AA50FB766C87C7239102BB93355C5CBDFCEFB252852DCEC6C` |
+| Android release APK, x86_64 (emulators) | `dist/RecorderPro-1.1.0-x86_64.apk` | 26.45 MiB | `663A4EFB960B08028E1E20D54FEDAF1B66305771817E7945B698F9F0346D97A4` |
+
+Linux 1.1.0 packages (AppImage, RPM, DEB) are not prebuilt in `dist/` this round: build them from
+this source on an x86_64 Linux machine with `scripts/build-linux.sh` (see
+[LINUX_INSTALL.md](LINUX_INSTALL.md)). The 1.0.0 Linux packages from the previous round were removed
+from `dist/` so every committed installer is 1.1.0.
 
 The Windows portable binary (`src-tauri/target/release/recpro.exe` + extracted
 `resources/bin/ffmpeg.exe`) is a local build output and is not committed. The Windows build input
@@ -435,161 +474,107 @@ repository as `src-tauri/resources/bin/ffmpeg.exe.zip` (69.12 MiB, SHA-256
 `4AF279286BBDD36CC6413D1D969BEBF5905D5B88EA2FCD90DAF0B0EF13A0A9DE`); expand it before a Windows
 build as shown above.
 
-Debug APKs (`npx tauri android build --debug --apk --split-per-abi --target aarch64 --ci`) are
-build intermediates and are not shipped in `dist/`.
+Debug APKs (`npx tauri android build --debug --apk --target aarch64 --ci`) are build intermediates
+and are not shipped in `dist/`.
 
-Both Android APKs declare package `studio.recpro.desktop`, versionName `1.0.0`, versionCode
-`1000000`, label **Recorder Pro**, and `RECORD_AUDIO` / `WAKE_LOCK`. Their `lib/` folders contain
-only `libc++_shared.so`, `libffmpeg.so` and `librecpro_lib.so` (a stale pre-rename library was
-removed from `jniLibs`). They are compressed with `useLegacyPackaging = true`; the native libraries
-are extracted on install. Release APKs are signed with the local Android debug keystore for
-sideloading.
+Both Android APKs declare package `studio.recpro.desktop`, versionName `1.1.0`, versionCode
+`1001000`, label **Recorder Pro**, and `RECORD_AUDIO` / `WAKE_LOCK`. Their `lib/` folders contain
+only `libc++_shared.so`, `libffmpeg.so` and `librecpro_lib.so`. They are compressed with
+`useLegacyPackaging = true`; the native libraries are extracted on install. Release APKs are signed
+with the local Android debug keystore for sideloading.
 
-After the final builds and verification, the project build caches were removed locally
-(`src-tauri/target/debug`, `src-tauri/target/x86_64-linux-android`,
-`src-tauri/target/aarch64-linux-android`, `gen/android/app/build`, `gen/android/.gradle`,
-`gen/android/build` — about 10.2 GB at that point). They are not part of the repository;
-`node_modules`, generated schemas and the local `_analysis/` verification harness are excluded too.
-Sources, `scripts/`, `dist/`, the Android jniLibs inputs (`libffmpeg.so`, `libc++_shared.so`) and
-`ffmpeg.exe.zip` are kept in the repository; debug builds and the per-ABI `librecpro_lib.so` symlinks
-are recreated by the next `tauri android build`.
+Build caches (`src-tauri/target`, `src-tauri/gen/android/app/build`, `.gradle`, `build`),
+`node_modules`, generated schemas and the local `_analysis/` verification harness are not part of
+the repository. Sources, `scripts/`, docs, `dist/`, the Android jniLibs inputs (`libffmpeg.so`,
+`libc++_shared.so`) and `ffmpeg.exe.zip` are kept; debug builds and the per-ABI `librecpro_lib.so`
+symlinks are recreated by the next `tauri android build`.
 
 ---
 
-## Verification (this round)
+## Verification (1.1.0)
 
-### Linux desktop
+### Automated tests and desktop (Windows release + debug builds, WebView2 over CDP)
 
-* Linux bundles were built from this source with `scripts/build-linux.sh` (Tauri config merged from
-  `src-tauri/tauri.linux.conf.json`): AppImage, RPM and DEB are in `dist/`.
-* Package metadata was re-checked in the published files: the DEB is `Package: recorder-pro`,
-  `Version: 1.0.0`, `Architecture: amd64`, `Depends: ffmpeg, libwebkit2gtk-4.1-0, libgtk-3-0`; the RPM
-  is `recorder-pro-1.0.0` x86_64 with `ffmpeg` + GTK/WebKitGTK dependencies; the AppImage is an
-  x86_64 ELF. The AppImage bundles WebKitGTK/GTK but no FFmpeg (system `ffmpeg` is used).
-* The per-user installer/uninstaller flow (AppImage extraction, launcher, desktop entry, icon,
-  uninstall) was verified in the Linux build environment. Audio capture/playback was not exercised on
-  Linux audio hardware there, and the Linux binaries were not re-executed on Windows.
-
-### Desktop (debug build + final release build, WebView2 over CDP)
-
-* `cargo test`: 8/8 pass — name formats, sanitizer, stretch ratios, Opus rate/bitrate argument
-  mapping, plus the edit-tool helpers (default stem names, fade length/auto/clamp, normalize
-  gain limits, cleanup preset chains including the Voice preset without makeup gain).
-* **Recording matrix — all 7 formats × all 9 sample rates (8000…48000 Hz):** 63/63 files created,
-  decoded with the bundled FFmpeg (exit 0), correct codec, requested sample rate (Opus reports
-  48000 Hz), mono channel, sane duration (~0.8 s) and non-zero size. Confirmed before fixes:
-  OPUS failed at 11025/22050/32000/44100 Hz and OGG at 8/11.025/12/24 kHz showed huge durations;
-  both fixed and re-verified.
-* **Channels — 7 formats × Mono / Stereo / Mono ×2 at 48000 Hz:** 21/21 decode OK, expected 1/2/2
-  channels.
-* **Bitrate / quality edge matrix:** 97/97 decode OK — MP3 and WMA at 8000/16000/44100/48000 Hz ×
-  24/32/56/64/128/192/320 kbps; OPUS and M4A at 8000/24000/44100/48000 Hz × 24/64/128/320 kbps;
-  OGG q1/q5/q10 at 8000/22050/48000 Hz. OPUS 320 kbps mono and 44.1 kHz now work (clamped/mapped);
-  no failures.
-* **Known-source conversion matrix:** 3 s stereo 440+660 Hz tone converted to WAV 48k, MP3 48k
-  192k, OGG 44.1k q6, WMA 44.1k 192k, FLAC 48k, OPUS 44.1k→48k 128k, M4A 48k 128k, OGG 8k q4,
-  OPUS 22.05k→24k mono; all decode, keep ~-21 dB signal level and expected codec/rate/channels/bitrate.
-* **Short OGG (8 kHz mono, ~0.65 s):** inline tags written during encode, duration 0.65 s; metadata
-  edit (title/artist/album/comment) keeps duration ~0.7 s and writes the new tags.
-* **Preview mode:** discards the temporary take (file null, folder unchanged).
-* **Auto-convert:** WAV 48k mono recording automatically converted to OGG 44.1k mono, original kept.
-* **Live recording / overwrite / compact group (t12):** 271 draw calls in 1.221 s at display refresh
-  rate, 120 live peaks consumed, elapsed advanced 1.208 s; paused trim to 1.516 s, resume, stop →
-  saved 3.266 s (~1.52 s kept prefix + 1.75 s new tail); compact 390×844 toast inside viewport and
-  the top-right mic/settings buttons 40×40 with 0 px icon offsets; no console errors.
-* **Follow-up UI, mic and edit-tool test (`t18_follow.js`, 50/50 pass):**
-  * Compact 411×914: top-right `#btnMicMobile` + settings (old library button gone), bottom bar
-    New · Files · Edit · Options; mic sheet opens with system default + named inputs, rescan, check
-    mark, and an invalid device is rejected.
-  * Mic preference end-to-end: choosing a named mic marks it, shows a toast and dot, persists
-    `pref_input_device`; a recording started afterwards reports that mic in live/status; after stop
-    the status and sheet follow the saved preference; switching back to system default clears the dot
-    and preference.
-  * Permanent edit mode on/off: the tools panel moves under the shrunken waveform, 18 tiles are on
-    screen in 3 columns at 411×914, fits with no clipping or scroll at 390×844 and 360×800, 4 columns
-    and 54 px tiles on an 800×1280 tablet; Done restores the normal deck.
-  * Fade in/out dialogs (auto placeholder, empty = automatic), cleanup dialog (4 presets with
-    descriptions), insert-silence dialog with cursor position, normalize and reverse.
-  * FFmpeg-verified outputs: fade in raises from silence, fade out falls to silence, normalized peak
-    about −1 dBFS, reverse swaps loud/quiet halves, silence gap below −70 dB with +0.5 s duration,
-    cleanup lowers white-noise level ≥ 1 dB; originals kept (10 library entries).
-  * No console exceptions or errors.
-* **Edit fidelity and marker test (`t19_stereo_preserve.js`, 14/14 pass):** edits of an open 48 kHz
-  stereo WAV keep 48 kHz stereo PCM (fade in, normalize, reverse, automatic fade out, crop); markers
-  placed at ~0.5 s and ~1.5 s are mirrored by reverse and shifted by inserted silence (B stays,
-  A 1.5 s → 2.0 s), and crop keeps markers inside the selection; the light, medium and strong cleanup
-  presets also write valid 48 kHz stereo WAVs.
-* **UI checks (t17, 13/13):** About shows `1.0.0 · First version`, data folder
-  `…\studio.recpro.desktop`, no legacy branding or Speex text; Record panel 7 formats / 9 rates /
-  3 channel modes / 15 bitrates; Convert panel and Convert context dialog list 7 formats without
-  Speex; UI-driven OPUS 44.1k stereo 128k conversion produced a valid 48 kHz stereo Opus file
-  (121 KB, 4.01 s).
-* **Content checks (t16, 14/14):** 9-case conversion matrix, short OGG inline tags/metadata,
-  preview mode discards the take, auto-convert WAV→OGG keeps the original; no console errors.
-* Release-build reruns (after the Android main-storage / Open with round): `t18_follow` 50/50,
-  `t19_stereo_preserve` 14/14, `t17_ui` 13/13, `t16_content` 14/14, `t12_new` pass (no console errors).
+* `cargo test`: 9/9 pass — the eight 1.0.0 tests plus `load_settings_migrates_legacy_default_comment`
+  (an untouched 1.0.0 `"Recorded offline with Recorder Pro."` default comment migrates to
+  `"Recorded with Recorder Pro."`, while a user-customised comment is preserved).
+* **1.1.0 feature suite (`_analysis/t20_v110.js`, 71/71 pass on the Windows release build; 69/69 on
+  the debug build):**
+  * Version badge `v1.1.0`; brand line `Recorder & waveform editor`; status bar `Engine ready`; no
+    offline / no-ads / no-trackers / no-telemetry copy anywhere in the rendered app.
+  * About panel shows `Version 1.1.0`, keeps the engine / license / platform / FFmpeg / data rows and
+    has no offline callout, privacy row or "First version" line.
+  * Every one of the 15 sliders carries the right `data-default` (11 static + 4 dialog / settings
+    dynamic) and a real mouse single click changes the value, a double click resets it to the
+    default, labels update and persisted settings reach disk: Record (`recQuality` 7, `gainSlider` 40
+    → 0.00 dB, `skipThreshold` 105 → −15 dB, `skipBefore` / `skipAfter` 2), Play (`volumeSlider` 100,
+    `tempoSlider` / `pitchSlider` / `rateSlider` 0), Convert (`convQuality` 7), Settings (`stConvQ`
+    7, both labels), Convert dialog (`cvQuality` 7) and Time-stretching dialog (`seTempo` /
+    `sePitch` / `seRate` 0). Each slider exposes the "Double-click or double-tap to reset" hint.
+  * Native drag does not reset; 4 `input` / `change` events fire across a double-click; the
+    **ghost-tap case** is verified on `rateSlider`: the first click changes the label to `+174%`,
+    which widens the side column and moves the track's right edge from 1122 to 1086 px, the second
+    click at 1093 px lands outside the slider (`elementFromPoint` is not the input) and still
+    resets it to `0%` because the pending tap is matched to the shifted track.
+  * Desktop microphone picker `#btnMicDesktop` is visible with mic + chevron icons and the current
+    device name, opens a centered overlay with scrim (`aria-expanded=true`), lists `System default`
+    with the live input as subtitle and `IN USE NOW` badge (no bogus empty message), has Rescan /
+    Done, moves focus to Done, blocks global shortcuts (`R` does not record), closes on Escape, scrim
+    click and Done, rescans, confirms + persists the selection (`pref_input_device` saved and
+    survives `get_bootstrap`), and a synthetic two-input state renders `System default` + named
+    inputs, picker `has-custom` class and title.
+  * Windows tips button `#btnMicTips` is visible with the info icon and opens the "Clearer microphone
+    audio" dialog with 4 steps (Win + I, System > Sound > Input … Audio enhancements to Off … More
+    sound settings > Properties > Advanced); closes with Got it and Esc.
+  * Top bar fits at 1340×860, 1100×700 and 980×660 with no horizontal overflow or overlap; compact
+    800×1280 hides both desktop buttons, shows the compact mic button and keeps the compact mic
+    sheet working.
+* **Regression reruns on the Windows release build:** `t18_follow.js` 50/50 (also rerun on the debug
+  build, 50/50), `t19_stereo_preserve.js` 14/14, `t17_ui.js` 13/13 (About assertion updated to
+  1.1.0 / no marketing), `t16_content.js` 14/14, `t12_new.js` clean (live waveform smoothness,
+  overwrite trim, toast geometry, no console errors).
 
 ### Android
 
 * **Real tablet: Lenovo Idea Tab Plus (TB361ZU), Android 16 (SDK 36), arm64-v8a, 1600×2560 @ 320 dpi
-  (1280×800 landscape desktop layout; 800×1280 portrait compact layout).** The existing release build
-  (signed with the same debug keystore) was updated in place, so the user's data stayed intact
-  (original `20261229_095517.wav`, 44.2 s, and settings).
-* **Debug arm64 APK (WebView devtools over USB, CDP):**
-  * **Main storage picker:** Settings → Storage → **Choose folder…** launched Android DocumentsUI;
-    `Documents/RecProTestMain` was picked (USE THIS FOLDER → ALLOW). The app stored
-    `pref_main_tree = content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FRecProTestMain`,
-    `pref_main_name = RecProTestMain`, `pref_main_path = Internal storage/Documents/RecProTestMain`;
-    the settings card re-rendered with Change folder… / Stop using / auto switch / Copy all and a
-    toast `Main storage: Internal storage/Documents/RecProTestMain`.
-  * **Auto-save to main storage:** with the default recording settings (WAV 48 kHz mono), Stop saved
-    `20261229_184518.wav` (3.73 s, 358,430 B) in the library and copied it to
-    `/sdcard/Documents/RecProTestMain/20261229_184518.wav` (identical SHA-256; FFmpeg decode:
-    pcm_s16le 48 kHz mono 3.73 s). After killing and relaunching the app (and reinstalling the
-    updated debug APK) another take `20261229_184748.wav` was auto-copied too — the persisted SAF
-    permission works across restarts.
-  * **Auto-save off:** unticking "Save new recordings to main storage" in the settings card made the
-    next take (`20261229_184553.wav`) library-only: no copy in the folder, no main-storage toast.
-  * **Manual copy:** the file menu shows Open with… / Save to main storage; copying `20261229_184553.wav`
-    and the older user recording via the menu worked, re-exporting an already copied file returned
-    the same file without duplicating it, and "Copy all recordings to main storage" copied all 4
-    files; running it again left the folder at 4 files.
-  * **Change folder / Stop using / Cancel:** changing to `Documents/RecProTestMain2` updated the
-    stored URI/path and the new take `20261229_184859.wav` went only to the new folder. Stop using
-    cleared tree/name/path, released the grant, showed "No folder chosen yet" and removed the Copy
-    all button; the next take (`20261229_184924.wav`) had no main copy or toast. Cancelling the
-    picker left `picking = false`, the previous setting unchanged and no error toast.
-  * **Settings listener bug found and fixed:** the settings modal attached click/change handlers to
-    the shared `#modalBody`; reopening Settings stacked them. After four opens one click on Copy all
-    ran three times (three identical toasts/export passes). `settings.js` now aborts the previous
-    listeners with `AbortController` when the modal closes or reopens; the retest produced one toast,
-    one copy pass and a restored button label.
-  * **Layouts:** portrait 800×1280 compact: top-right microphone + Settings (40×40), bottom bar
-    inside the screen, edit mode waveform 230 px, 4-column grid, 18/18 tiles on screen, mount
-    `scrollHeight == clientHeight` (719 px), the Open with… tile launches the ZUI chooser; the mic
-    sheet lists 6 inputs inside the viewport; Done returns tools to the dock. Landscape 1280×800
-    desktop layout: the Tools dock has 18 tools in a 6-column grid (the dock scrolls at this height,
-    so the last row is reached by scrolling — Open with… is also in the file menu / topbar More);
-    the sidebar row menu shows Play · Open with… · Save to main storage · Rename · … · Delete.
-  * **Open with…:** FileProvider content URI + chooser. The Lenovo resolver listed AudioLab, Files by
-    Google, Mini Player, NFile, Pixel Music, PixelPlayer; choosing PixelPlayer opened
-    `com.theveloper.pixelplay/.ExternalPlayerActivity`, which displayed the recording name and
-    duration and played it; Back returned to Recorder Pro. No FileUriExposedException in logcat.
-* **Final arm64 release APK (non-debuggable, `tb16_release.js`, 13/13):** installed over the debug
-  build on the same tablet; `Documents/RecProTestRel` was picked through DocumentsUI; the
-  UI-recorded `20261229_191426.wav` (345,022 B, decodes as pcm_s16le 48 kHz mono 3.59 s) appeared in
-  the shared folder automatically; the Tools panel exposes Open with…, the file menu offers
-  Open with… / Save to main storage, the chooser listed the players and PixelPlayer opened the
-  recording; Back returned; logcat had no crashes, FileUriExposed or app ANRs. Test data was removed
-  afterwards and the user's original recording stayed intact.
+  (800×1280 CSS px portrait compact layout).** Full feature verification on the **debug arm64 APK**
+  through WebView devtools (CDP, port 9223) with real touch events (`Input.dispatchTouchEvent`) plus
+  `adb shell input tap`:
+  * Version badge `v1.1.0`, compact portrait layout active, Android flags (`isAndroid=true`,
+    `isWindows=false`), desktop mic picker and Windows tips button hidden, compact mic button shown;
+    no offline / tracker / telemetry copy on the home screen; About panel shows 1.1.0 with no
+    marketing / privacy / First-version copy.
+  * Compact mic sheet opens with `System default` (selected, check, IN USE NOW) + named inputs, no
+    empty message, Rescan succeeds, Done closes the sheet.
+  * All 15 sliders verified with touch: single tap changes, double-tap resets, labels update and
+    persisted settings change on disk (`recQuality` 7, `gainSlider` 40, `skipThreshold` 105,
+    `skipBefore` / `skipAfter` 2, `volumeSlider` 100, `tempoSlider` / `pitchSlider` / `rateSlider`
+    0, `convQuality` 7, `stConvQ` 7, `cvQuality` 7, `seTempo` / `sePitch` / `seRate` 0). Touch drag
+    does not reset.
+  * Real `adb shell input tap` single tap changes gain to 71; two `input tap` calls 132 ms apart
+    reset it to 40 / `0.00 dB`.
+  * **`and_t20_v110.js` 50/50 pass, no WebView console errors.**
+* **arm64 release APK (signed with the debug keystore, installed over the debug build in place so
+  the user's recordings and settings stayed intact):** `tb20_v110_release.js` 14/14 pass on the
+  tablet — package `versionName 1.1.0` / `versionCode 1001000`; compact home (mic/settings
+  top-right, Options bottom bar); compact mic sheet with System default / Rescan / Done; Options
+  sheet Software gain slider moves from `0.00 dB` to `+15.50 dB` on one `adb shell input tap` and a
+  two-tap sequence (139 ms) resets it to `0.00 dB`; Settings opens with 6 tabs and no
+  offline/ads/tracker/telemetry labels; empty crash buffer, no fatal/ANR log lines, and the app
+  stayed in the foreground.
 * **x86_64 release APK:** built from the same sources; `aapt2` confirms package
-  `studio.recpro.desktop`, versionName 1.0.0 (1000000), label Recorder Pro, `x86_64`, permissions
-  `RECORD_AUDIO` / `WAKE_LOCK` / `INTERNET`; the APK `lib/` contains only `libc++_shared.so`,
+  `studio.recpro.desktop`, versionName 1.1.0, versionCode 1001000, label Recorder Pro, `x86_64`,
+  permissions `RECORD_AUDIO` / `WAKE_LOCK` / `INTERNET`, and `lib/` contains only `libc++_shared.so`,
   `libffmpeg.so`, `librecpro_lib.so`. Not executed this round (the arm64 release APK was tested on
   the connected tablet).
-* **Earlier emulator round (unchanged code paths, still valid):** compact mic sheet/edit tools
-  `and_t7_ui.js` 17/17, mobile edit operations `and_t8_ops.js` 11/11 + FFmpeg decode 7/7, emulator
-  release `and_t11_release_ui.js` 20/20, 38/38 Android codec matrix, tap-to-cursor fix, boot retry.
+
+### Earlier rounds (unchanged code paths)
+
+* 1.0.0 verification covered the recording matrix (7 formats × 9 sample rates = 63/63, channels
+  21/21, bitrate / quality edge matrix 97/97), known-source conversions, short-OGG inline metadata,
+  preview, auto-convert, edit fidelity and markers, main-storage SAF flow, Open with…, and the
+  emulator suites (`and_t7_ui` 17/17, `and_t8_ops` 11/11 + FFmpeg decode 7/7, `and_t11_release_ui`
+  20/20). The UI / edit / recording regression suites listed above were rerun on 1.1.0.
 
 ---
 
@@ -613,12 +598,14 @@ are recreated by the next `tauri android build`.
 * AGC / noise suppressor / echo canceler are Rust approximations tuned for transparency rather than
   bit-exact behavior of any other audio stack.
 * The Android FFmpeg prebuilt is 4 KB-page aligned and lacks Rubber Band (stretching uses the
-  atempo/asetrate chain).
+  atempo / asetrate chain).
 * Desktop volume is a 0–100 % software gain rather than the system mixer.
-* Repository contents: sources, `scripts/`, docs and the six installers in `dist/`. Local build
-  caches, `node_modules`, generated schemas and the `_analysis/` verification harness are not
-  committed. The Windows `ffmpeg.exe` input is committed compressed (`.zip`) because the raw 193 MB
-  file exceeds GitHub's 100 MiB limit; Linux uses system `ffmpeg` and needs no bundled binary.
-  Android prebuilt `libffmpeg.so`/`libc++_shared.so` files are committed; generated Android files
-  (`generated/`, `assets/tauri.conf.json`, `tauri.properties`, `tauri.build.gradle.kts`, `librecpro_lib.so`)
-  are recreated by `tauri android build`.
+* Linux 1.1.0 packages need to be built with `scripts/build-linux.sh` on x86_64 Linux; no Linux build
+  environment was available for this round, so `dist/` ships Windows and Android 1.1.0 artifacts.
+* Repository contents: sources, `scripts/`, docs and the Windows + Android 1.1.0 installers in
+  `dist/`. Local build caches, `node_modules`, generated schemas and the `_analysis/` verification
+  harness are not committed. The Windows `ffmpeg.exe` input is committed compressed (`.zip`) because
+  the raw 193 MB file exceeds GitHub's 100 MiB limit; Linux uses system `ffmpeg` and needs no
+  bundled binary. Android prebuilt `libffmpeg.so` / `libc++_shared.so` files are committed; generated
+  Android files (`generated/`, `assets/tauri.conf.json`, `tauri.properties`, `tauri.build.gradle.kts`,
+  `librecpro_lib.so`) are recreated by `tauri android build`.

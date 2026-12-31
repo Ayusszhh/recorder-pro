@@ -257,7 +257,7 @@
           <div class="field"><label for="cvChannels">${esc(t('channels'))}</label><select id="cvChannels">${D.channelOptions(conf)}</select></div>
           <div class="field" data-role="bitrate"><label for="cvBitrate">${esc(t('bitrate'))}</label><select id="cvBitrate">${D.bitrateOptions(bitrate)}</select></div>
           <div class="field" data-role="quality"><label for="cvQuality">${esc(t('quality'))} <b id="cvQualityOut">${quality}</b></label>
-            <div class="inline-range"><input type="range" id="cvQuality" min="1" max="10" step="1" value="${quality}" /><button type="button" class="soft-btn tiny" id="cvQualityMinus">−</button><button type="button" class="soft-btn tiny" id="cvQualityPlus">+</button></div></div>
+            <div class="inline-range"><input type="range" id="cvQuality" min="1" max="10" step="1" value="${quality}" data-default="7" /><button type="button" class="soft-btn tiny" id="cvQualityMinus">−</button><button type="button" class="soft-btn tiny" id="cvQualityPlus">+</button></div></div>
         </div>
         <label class="switch-row"><input type="checkbox" id="cvDelete" ${del ? 'checked' : ''} /><span class="switch-ui"></span>
           <span>${esc(t('convert_delete_title'))}</span></label>
@@ -324,6 +324,112 @@
     el.style.setProperty('--val', pct.toFixed(1) + '%');
   };
   D.paintRanges = (root = document) => root.querySelectorAll('input[type="range"]').forEach((el) => D.paintRange(el));
+
+  /* ------------------------------ slider reset (double-click / double-tap) ------------------------------ */
+  D.rangeDefault = (el) => {
+    if (!el) return NaN;
+    const attr = el.getAttribute('data-default');
+    if (attr !== null && attr !== '' && isFinite(Number(attr))) return Number(attr);
+    const vAttr = el.getAttribute('value');
+    if (vAttr !== null && vAttr !== '' && isFinite(Number(vAttr))) return Number(vAttr);
+    const min = Number(el.min || 0), max = Number(el.max || 100);
+    return RF.clamp((min + max) / 2, min, max);
+  };
+
+  D.resetRange = (el) => {
+    if (!el || el.disabled) return false;
+    const def = D.rangeDefault(el);
+    if (!isFinite(def)) return false;
+    const changed = Number(el.value) !== def;
+    el.value = String(def);
+    D.paintRange(el);
+    if (changed) {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    el.classList.remove('range-reset');
+    void el.offsetWidth; // restart the pulse animation
+    el.classList.add('range-reset');
+    clearTimeout(el.__rangeResetTimer);
+    el.__rangeResetTimer = setTimeout(() => el.classList.remove('range-reset'), 460);
+    return true;
+  };
+
+  D.initRangeDoubleTap = () => {
+    if (D._rangeDblInit) return;
+    D._rangeDblInit = true;
+    const SLOP = 12;    // max movement inside one tap (px)
+    const GAP = 400;    // max time between the two taps (ms)
+    const DIST = 26;    // max distance between the two tap positions (px)
+    const EDGE = 20;    // second tap may land just outside a slider that shifted/resized after the first tap (px)
+    const lastTap = new Map();
+    const lastReset = new WeakMap();
+    const NO_GHOST = 'button, a, input, select, textarea, label, summary, [role="button"], [contenteditable="true"]';
+    let active = null;
+    const rangeOf = (target) => {
+      const el = target && target.closest ? target.closest('input[type="range"]') : null;
+      return el && !el.disabled ? el : null;
+    };
+    // A slider whose label/output changes after the first tap can shift or narrow by a few pixels,
+    // so the second tap may miss it. Match such a tap to the still-pending slider if it is close.
+    const shiftedRange = (ev) => {
+      const now = performance.now();
+      for (const [el, prev] of lastTap) {
+        if (now - prev.t > GAP || !el.isConnected) { lastTap.delete(el); continue; }
+        if (Math.hypot(ev.clientX - prev.x, ev.clientY - prev.y) > DIST) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (ev.clientX >= r.left - EDGE && ev.clientX <= r.right + EDGE && ev.clientY >= r.top - EDGE && ev.clientY <= r.bottom + EDGE) return el;
+      }
+      return null;
+    };
+
+    document.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      let el = rangeOf(ev.target);
+      if (!el) {
+        const tgt = ev.target && ev.target.closest ? ev.target : null;
+        if (tgt && tgt.closest(NO_GHOST)) return;
+        el = shiftedRange(ev);
+      }
+      if (!el) return;
+      if (!el.title) el.title = t('slider_reset_hint');
+      active = { el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: false };
+    }, true);
+
+    document.addEventListener('pointermove', (ev) => {
+      if (!active || ev.pointerId !== active.id || active.moved) return;
+      if (Math.hypot(ev.clientX - active.x, ev.clientY - active.y) > SLOP) active.moved = true;
+    }, true);
+
+    const finish = (ev) => {
+      if (!active || ev.pointerId !== active.id) return;
+      const a = active;
+      active = null;
+      if (ev.type !== 'pointerup' || a.moved) return;
+      const now = performance.now();
+      const prev = lastTap.get(a.el);
+      if (prev && now - prev.t <= GAP && Math.hypot(a.x - prev.x, a.y - prev.y) <= DIST) {
+        lastTap.delete(a.el);
+        lastReset.set(a.el, now);
+        D.resetRange(a.el);
+      } else {
+        lastTap.set(a.el, { t: now, x: a.x, y: a.y });
+      }
+    };
+    document.addEventListener('pointerup', finish, true);
+    document.addEventListener('pointercancel', finish, true);
+
+    // Fallback for environments that synthesize dblclick without a matching second pointer sequence.
+    document.addEventListener('dblclick', (ev) => {
+      const el = rangeOf(ev.target);
+      if (!el) return;
+      if (performance.now() - (lastReset.get(el) || 0) < 650) return;
+      lastReset.set(el, performance.now());
+      D.resetRange(el);
+    }, true);
+  };
+  D.initRangeDoubleTap();
 
   /* ------------------------------ merge / concat order dialog ------------------------------ */
   D.order = (mode, initialPaths) => {
@@ -471,11 +577,11 @@
         <div class="stretch-dialog">
           <div class="fields">
             <div class="field"><label for="seTempo"><span>${esc(t('tempo'))}</span><b id="seTempoOut"></b></label>
-              <input type="range" id="seTempo" min="-90" max="200" step="1" value="${tempo}" /></div>
+              <input type="range" id="seTempo" min="-90" max="200" step="1" value="${tempo}" data-default="0" /></div>
             <div class="field"><label for="sePitch"><span>${esc(t('pitch'))}</span><b id="sePitchOut"></b></label>
-              <input type="range" id="sePitch" min="-30" max="30" step="1" value="${pitch}" /></div>
+              <input type="range" id="sePitch" min="-30" max="30" step="1" value="${pitch}" data-default="0" /></div>
             <div class="field"><label for="seRate"><span>${esc(t('rate'))}</span><b id="seRateOut"></b></label>
-              <input type="range" id="seRate" min="-80" max="200" step="1" value="${rate}" class="wave-range" /></div>
+              <input type="range" id="seRate" min="-80" max="200" step="1" value="${rate}" data-default="0" class="wave-range" /></div>
             <div class="toggle-row">
               <button type="button" class="toggle-chip wave ${speech ? 'on' : ''}" id="seSpeech"><span class="chip-dot"></span><span>${esc(t('speech'))}</span></button>
               <button type="button" class="link-btn" id="seReset">${icon('reset', 'sm')}<span>${esc(t('reset'))}</span></button>
@@ -584,6 +690,25 @@
             close();
           } catch (e) { D.showError(body, RF.err(e)); }
         });
+      }
+    });
+  };
+
+  /* ------------------------------ microphone tips (Windows) ------------------------------ */
+  D.micTips = () => {
+    RF.openModal({
+      title: t('mic_tips_title'), icon: 'mic', size: '',
+      body: `<p class="lead">${esc(t('mic_tips_lead'))}</p>
+        <ol class="mic-tips-steps">
+          <li>${esc(t('mic_tips_step1'))}</li>
+          <li>${esc(t('mic_tips_step2'))}</li>
+          <li>${esc(t('mic_tips_step3'))}</li>
+          <li>${esc(t('mic_tips_step4'))}</li>
+        </ol>
+        <p class="note">${esc(t('mic_tips_note'))}</p>`,
+      foot: `<button class="btn primary" data-act="ok">${icon('check', 'sm')}<span>${esc(t('mic_tips_ok'))}</span></button>`,
+      onOpen: (body, foot, close) => {
+        foot.querySelector('[data-act="ok"]').addEventListener('click', () => close());
       }
     });
   };

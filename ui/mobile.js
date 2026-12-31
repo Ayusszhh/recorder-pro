@@ -36,6 +36,7 @@
           body.insertBefore(panel, conv && conv.parentElement === body ? conv : null);
         }
       } else {
+        this.closeMicDesktop();
         // Desktop-only popovers do not belong on the compact layout.
         if (RF.library) { RF.library.hideContextMenu(); RF.library.setStorageMenu(false); }
       }
@@ -55,6 +56,7 @@
 
     closeSheet() {
       if (document.body.dataset.sheet) delete document.body.dataset.sheet;
+      this.closeMicDesktop();
     },
 
     toggleLibrary() {
@@ -73,9 +75,33 @@
     },
 
     toggleMic() {
-      if (!this.isCompact()) return;
-      if (document.body.dataset.sheet === 'mic') this.closeSheet();
-      else this.openSheet('mic');
+      if (this.isCompact()) {
+        if (document.body.dataset.sheet === 'mic') this.closeSheet();
+        else this.openSheet('mic');
+        return;
+      }
+      if (document.body.dataset.micOpen) this.closeMicDesktop();
+      else this.openMicDesktop();
+    },
+
+    openMicDesktop() {
+      if (this.isCompact()) return;
+      document.body.dataset.micOpen = '1';
+      if (RF.wave) RF.wave.closeMarkerPopover();
+      const btn = $('#btnMicDesktop');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      this.renderMic();
+      this.loadMicDevices();
+      const sheet = $('#micSheet');
+      if (sheet) sheet.scrollTop = 0;
+      const done = $('#micDone');
+      if (done) setTimeout(() => { try { done.focus(); } catch (_) {} }, 50);
+    },
+
+    closeMicDesktop() {
+      if (document.body.dataset.micOpen) delete document.body.dataset.micOpen;
+      const btn = $('#btnMicDesktop');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     },
 
     /* ------------------------------ portrait edit mode ------------------------------ */
@@ -124,14 +150,32 @@
     /* ------------------------------ microphone switcher ------------------------------ */
     updateMicButton() {
       const btn = $('#btnMicMobile');
+      const desk = $('#btnMicDesktop');
       const info = S.mic || {};
       const st = S.status || {};
       const dev = st.input_device || info.active || (S.boot && (S.boot.input_hint || (S.boot.inputs || [])[0])) || '';
       const label = `${t('mic_title')}${dev ? ': ' + dev : ''}`;
+      const custom = !!(info.devices && info.devices.length && info.using_default === false);
       if (btn) {
         if (btn.title !== label) btn.title = label;
         if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
-        btn.classList.toggle('has-custom', !!(info.devices && info.devices.length && info.using_default === false));
+        btn.classList.toggle('has-custom', custom);
+      }
+      const nameEl = $('#micPickerName');
+      if (nameEl) {
+        const shown = dev || t('mic_default_short');
+        if (nameEl.textContent !== shown) nameEl.textContent = shown;
+      }
+      if (desk) {
+        if (desk.title !== label) desk.title = label;
+        if (desk.getAttribute('aria-label') !== label) desk.setAttribute('aria-label', label);
+        desk.classList.toggle('has-custom', custom);
+      }
+      const tips = $('#btnMicTips');
+      if (tips) {
+        const tipLabel = t('mic_tips_btn');
+        if (tips.title !== tipLabel) tips.title = tipLabel;
+        if (tips.getAttribute('aria-label') !== tipLabel) tips.setAttribute('aria-label', tipLabel);
       }
     },
 
@@ -190,7 +234,7 @@
       for (const name of devices) {
         html += row(name, name, t('mic_title'), !usingDefault && info.selected === name, !!(active && active === name));
       }
-      if (!devices.length) html += `<div class="mic-empty">${esc(t('mic_empty'))}</div>`;
+      if (!(info.devices || []).length) html += `<div class="mic-empty">${esc(t('mic_empty'))}</div>`;
       list.innerHTML = html;
     },
 
@@ -221,7 +265,7 @@
       this.updateCount();
       this.updateMicButton();
       const btn = $('#mobEdit'); if (btn) btn.title = t('edit_tools');
-      if (document.body.dataset.sheet === 'mic' || S.mic) this.renderMic();
+      if (document.body.dataset.sheet === 'mic' || document.body.dataset.micOpen || S.mic) this.renderMic();
     },
 
     init() {
@@ -231,9 +275,12 @@
       window.addEventListener('resize', RF.debounce(() => this.sync(), 80));
       window.addEventListener('orientationchange', () => setTimeout(() => this.sync(), 160));
 
-      // Icons for the compact-only controls
+      // Icons for the compact-only controls + the desktop microphone picker
       const setIco = (sel, name) => { const el = $(sel); if (el) el.innerHTML = RF.icon(name, 'sm'); };
       setIco('#icoMicMobile', 'mic');
+      setIco('#icoMicDesktop', 'mic');
+      setIco('#icoMicChev', 'chevron-down');
+      setIco('#icoMicTips', 'info');
       setIco('#icoSetMobile', 'sliders');
       setIco('#icoLibClose', 'x');
       setIco('#icoMicClose', 'x');
@@ -249,6 +296,9 @@
       nice('#btnSettingsMobile', 'menu4');
       nice('#mobNew', 'record'); nice('#mobLibrary', 'mob_library'); nice('#mobEdit', 'edit_tools'); nice('#mobOptions', 'mob_options');
       nice('#micRescan', 'mic_rescan');
+      // The microphone-effects tip targets Windows Settings, so only show it on Windows desktop.
+      const tipsBtn = $('#btnMicTips');
+      if (tipsBtn) tipsBtn.hidden = !RF.isWindows;
       this.updateMicButton();
 
       const on = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('click', fn); };
@@ -258,6 +308,8 @@
       on('#mobOptions', () => this.toggleOptions());
       on('#compactEditDone', () => this.setEditMode(false));
       on('#btnMicMobile', () => this.toggleMic());
+      on('#btnMicDesktop', () => this.toggleMic());
+      on('#btnMicTips', () => { if (RF.dialogs && RF.dialogs.micTips) RF.dialogs.micTips(); });
       on('#btnSettingsMobile', () => RF.dialogs.settings('storage'));
       on('#libClose', () => this.closeSheet());
       on('#dockClose', () => this.closeSheet());
