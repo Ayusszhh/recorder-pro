@@ -1,6 +1,6 @@
 {
   "name": "recorder-pro",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Recorder Pro - field recorder and waveform editor (Rust + Tauri)",
   "scripts": {

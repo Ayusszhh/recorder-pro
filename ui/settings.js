@@ -162,9 +162,9 @@
 
   function panelAbout() {
     const boot = S.boot || {};
-    const ver = boot.app_version || '1.1.0';
+    const ver = boot.app_version || '1.1.1';
     return `<div class="about-hero">
-        <span class="ah-logo">${icon('waveform', 'lg')}</span>
+        <span class="ah-logo" aria-hidden="true"><svg viewBox="20 20 216 216" width="52" height="52"><path fill="var(--accent)" fill-rule="evenodd" d="M 80 20 H 176 A 60 60 0 0 1 236 80 V 176 A 60 60 0 0 1 176 236 H 80 A 60 60 0 0 1 20 176 V 80 A 60 60 0 0 1 80 20 Z M 46 116 A 10 10 0 0 1 66 116 V 140 A 10 10 0 0 1 46 140 Z M 82 98 A 10 10 0 0 1 102 98 V 158 A 10 10 0 0 1 82 158 Z M 118 70 A 10 10 0 0 1 138 70 V 186 A 10 10 0 0 1 118 186 Z M 154 88 A 10 10 0 0 1 174 88 V 168 A 10 10 0 0 1 154 168 Z M 190 108 A 10 10 0 0 1 210 108 V 148 A 10 10 0 0 1 190 148 Z"/></svg></span>
         <div><h3>Recorder Pro</h3><p>${esc(t('about_tagline'))} · v${esc(ver)}</p></div>
       </div>
       <div class="set-group"><div class="set-group-title">${esc(t('set_about'))}</div><div style="padding:4px 13px 10px">

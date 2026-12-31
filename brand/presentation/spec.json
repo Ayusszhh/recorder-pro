@@ -1,0 +1,40 @@
+{
+  "brand": "Recorder Pro",
+  "tagline": "Field recorder & waveform editor",
+  "brief": "Recorder Pro is a field recorder and waveform editor for Windows, Linux and Android, built with Rust and Tauri. The mark has to feel at home on the app's dark console: coral record accent, mint waveform, rounded squircles and flat surfaces. It must hold up as a 16 px favicon and as the Windows and Android launcher icon.",
+  "adjectives": ["precise", "calm", "tactile", "compact", "modern"],
+  "criteria": "Success: one compact symbol that reads at 16 px, works in one colour, matches the dark console theme and turns directly into the app icon.",
+  "industry": "software",
+  "final": true,
+  "greyscale": false,
+  "brand_color": "#FF5B45",
+  "tile_color": "#0B1114",
+  "designer": "Recorder Pro",
+  "concepts": [
+    {
+      "name": "Wave Tile",
+      "symbol": "../masters/recorder-pro-symbol.svg",
+      "symbol_on_dark": "../masters/recorder-pro-symbol.svg",
+      "symbol_on_tile": "../masters/recorder-pro-symbol.svg",
+      "lockup": "../masters/recorder-pro-lockup-horizontal.svg",
+      "lockup_on_dark": "../masters/recorder-pro-lockup-horizontal-dark.svg",
+      "lockup_on_tile": "../masters/recorder-pro-lockup-horizontal-dark.svg",
+      "stacked": "../masters/recorder-pro-lockup-stacked.svg",
+      "stacked_on_dark": "../masters/recorder-pro-lockup-stacked-dark.svg",
+      "avatar": "../masters/recorder-pro-app-icon.svg",
+      "idea": "A coral console key with a five-bar waveform cut out of it.",
+      "rationale": [
+        "One shape, one colour: a rounded tile with real negative-space capsule bars",
+        "Reads at 16 px (three-bar cut) and as a 1024 px launcher icon",
+        "Coral tile and cut-out bars echo the app's record accent, waveform and squircle surfaces"
+      ]
+    }
+  ],
+  "recommendation": "Wave Tile: the compact symbol for Recorder Pro. It carries the record dot's coral and the waveform bars into one rounded key that works from favicon to installer icon.",
+  "next_steps": [
+    "Use the horizontal lockup where the name appears next to the mark",
+    "Use the three-bar small cut below 24 px",
+    "Keep one bar pitch of clear space around the mark"
+  ]
+}
+

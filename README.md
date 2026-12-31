@@ -1,6 +1,6 @@
-# Recorder Pro
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/exports/lockups/recorder-pro-lockup-horizontal-dark-1200.png"><img src="brand/exports/lockups/recorder-pro-lockup-horizontal-1200.png" width="440" alt="Recorder Pro"></picture></p>
 
-**Version 1.1.0**
+**Version 1.1.1**
 
 Field recorder and waveform editor for **Windows**, **Linux** and **Android**, built with Rust + Tauri 2.
 
@@ -31,6 +31,8 @@ Field recorder and waveform editor for **Windows**, **Linux** and **Android**, b
   tablets, keyboard shortcuts (Space, R, S, M, arrows, Home/End, Delete, Esc).
 - **Sliders:** double-click (desktop) or double-tap (touch) resets any slider to its default;
   dragging never triggers a reset.
+- **Brand:** the Wave Tile mark and the custom outlined wordmark; masters, exports, icons,
+  guidelines and the brand board live in [`brand/`](brand/).
 
 ## Platform notes
 
@@ -46,22 +48,24 @@ On Android the library keeps its working copy in the app's `Private` folder; ena
 recordings to main storage** to copy finished recordings to a shared folder. "Open with..." is in the
 file menu and Edit tools. Android builds are signed with the Android debug keystore for sideloading.
 
-## Downloads (v1.1.0)
+## Downloads (v1.1.1)
 
-All files are in `dist/` and attached to the
-[v1.1.0 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.0).
+Windows and Android files are in `dist/` and attached to the
+[v1.1.1 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.1).
 
 | Platform | File | Size | SHA-256 |
 | --- | --- | --- | --- |
-| Windows installer (NSIS, x64) | `RecorderPro-1.1.0-x64-setup.exe` | 45.11 MiB | `46B9E7669BA0A4158006B8639944241FB9552BC479B1E17F5759BCCDBBBB74ED` |
-| Android APK, arm64 | `RecorderPro-1.1.0-arm64.apk` | 25.46 MiB | `315F64917DC0277AA50FB766C87C7239102BB93355C5CBDFCEFB252852DCEC6C` |
-| Android APK, x86_64 | `RecorderPro-1.1.0-x86_64.apk` | 26.45 MiB | `663A4EFB960B08028E1E20D54FEDAF1B66305771817E7945B698F9F0346D97A4` |
-| Linux AppImage, x86_64 | `RecorderPro-1.1.0-x86_64.AppImage` | 97.87 MiB | `48A1A53D196E929DDD4BBDD36CE7B47082D25FCA9F01EBB2CE40D73234AE8457` |
-| Linux RPM, x86_64 | `RecorderPro-1.1.0-x86_64.rpm` | 2.52 MiB | `9CF4DC8A136188F2ABD4B8AA07A33EDA56173B1163C4A745541CFFC7BC60F802` |
-| Linux DEB, amd64 | `RecorderPro-1.1.0-amd64.deb` | 2.51 MiB | `99C63734F7860073EFCB88C7825590A8EF026E0C2BF21E67672FF4B10137C1BD` |
+| Windows installer (NSIS, x64) | `RecorderPro-1.1.1-x64-setup.exe` | 45.06 MiB | `27E511EB5234D779E310D7EECFE23EF4DC322542E2D0CB41F3AABE51A13C1230` |
+| Android APK, arm64 | `RecorderPro-1.1.1-arm64.apk` | 25.44 MiB | `ABFA0099367808451AF6B92E090AAF39D70AA1BBEC4FC4374E4E4209599DA100` |
+| Android APK, x86_64 | `RecorderPro-1.1.1-x86_64.apk` | 26.44 MiB | `E15975903E9890CD25064EE5EE7CC9A6564F1387A681271D2FE8CABE0682A9CE` |
 
-Windows: run the installer. Android: package `studio.recpro.desktop`, versionName `1.1.0`,
-versionCode `1001000`; arm64 for phones/tablets, x86_64 for emulators.
+Windows: run the installer. Android: package `studio.recpro.desktop`, versionName `1.1.1`,
+versionCode `1001001`; arm64 for phones/tablets, x86_64 for emulators.
+
+Linux 1.1.1 packages (AppImage, RPM, DEB) are built from this source with `scripts/build-linux.sh`
+on x86_64 Linux. The Linux 1.1.0 packages remain attached to the
+[v1.1.0 release](https://github.com/Ayusszhh/recorder-pro/releases/tag/v1.1.0) and use the previous
+icon.
 
 The Windows build input `src-tauri/resources/bin/ffmpeg.exe` (193 MB) is stored compressed as
 `src-tauri/resources/bin/ffmpeg.exe.zip` (69.12 MiB) because of GitHub's file size limit; expand it
@@ -108,21 +112,26 @@ src-tauri/src/         Rust engine: commands, audio, ops, ffmpeg, edit_cmds, set
 src-tauri/gen/android/ Gradle/Kotlin project (MainActivity, prebuilt jniLibs)
 src-tauri/resources/   ffmpeg.exe.zip (Windows build input)
 scripts/               build-linux.sh, install-linux.sh
-dist/                  release installers (Windows, Android, Linux)
+brand/                 Wave Tile logo kit: masters, exports, web/app icons, guidelines, brand board
+dist/                  release installers (Windows, Android; Linux via scripts/build-linux.sh)
 LINUX_INSTALL.md       Linux installation guide
 ```
 
 ## Verification
 
 - `cargo test`: 9/9 pass.
-- Windows release build (WebView2 over CDP): 1.1.0 feature suite 71/71 (all 15 sliders, desktop
-  microphone picker, Windows tips dialog, layout, About); regression suites `t18` 50/50, `t19` 14/14,
-  `t17` 13/13, `t16` 14/14, `t12` clean.
-- Android tablet (Lenovo TB361ZU, Android 16, arm64): debug build 50/50 (touch double-tap reset on
-  all 15 sliders, mic sheet, no console errors); arm64 release APK 14/14 (in-place update, mic
-  sheet, gain slider double-tap reset, settings, no crash/ANR).
-- Linux 1.1.0 packages (AppImage, RPM, DEB) were built from this source with `scripts/build-linux.sh`;
-  package metadata is 1.1.0 x86_64. Audio capture/playback was not exercised on Linux hardware.
+- Windows release build (WebView2 over CDP): feature suite 71/71 (all 15 sliders, desktop microphone
+  picker, Windows tips dialog, layout, About) plus brand checks (Wave Tile in the sidebar and About,
+  new exe/installer icon); regression suites `t18` 50/50, `t19` 14/14, `t17` 13/13, `t16` 14/14,
+  `t12` clean.
+- Android (Lenovo TB361ZU tablet, Android 16, arm64, previous round on the same UI code): debug
+  build 50/50 (touch double-tap reset on all 15 sliders, mic sheet, no console errors); arm64
+  release APK 14/14 (in-place update, gain slider double-tap reset, settings, no crash/ANR). The
+  1.1.1 APKs were verified statically (package `studio.recpro.desktop` 1.1.1 / 1001001, adaptive
+  icon background `#FF5B45` + bars foreground, legacy and round launcher PNGs contain the Wave
+  Tile); the tablet was disconnected during the 1.1.1 build.
+- Linux 1.1.1 packages: build from this source with `scripts/build-linux.sh`; audio
+  capture/playback was not exercised on Linux hardware.
 
 ## Known limitations
 

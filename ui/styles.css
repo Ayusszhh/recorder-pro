@@ -1244,7 +1244,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .folder-row .fr-name { font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
 .folder-row .fr-path { font-family: var(--font-mono); font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: start; }
 .about-hero { display: flex; align-items: center; gap: 14px; padding: 4px 2px 6px; }
-.about-hero .ah-logo { width: 56px; height: 56px; border-radius: 18px; background: var(--accent-soft); border: 1px solid var(--accent-ring); display: grid; place-items: center; color: var(--accent); flex: none; }
+.about-hero .ah-logo { width: 56px; height: 56px; display: grid; place-items: center; flex: none; filter: drop-shadow(0 6px 14px var(--accent-ring)); }
 .about-hero h3 { font-family: var(--font-display); font-size: 19px; }
 .about-hero p { font-size: 12px; color: var(--muted); }
 .about-list { display: flex; flex-direction: column; gap: 0; }
